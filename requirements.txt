@@ -1,6 +1,6 @@
 -e git+https://github.com/google/adk-samples.git@5c8dcb97200bda71da935a8fe6c0ef77d4fd2569#egg=adk&subdirectory=python
 
-google-adk==1.14.1
+google-adk==2.16.0
 python-dotenv==1.1.1
 numpy==2.3.2
 pandas==2.3.1
