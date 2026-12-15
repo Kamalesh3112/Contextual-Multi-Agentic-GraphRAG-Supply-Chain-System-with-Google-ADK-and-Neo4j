@@ -8,14 +8,14 @@ An enterprise-grade **Context Engineering** and **GraphRAG** platform built usin
 
 This project combines:
 
-- 🧠 Google ADK Multi-Agent System
-- 🌐 GraphRAG with Neo4j Knowledge Graph
-- 📚 Context Engineering Pipeline
-- 🧩 Model Context Protocol (MCP)
-- 🗄️ Milvus Vector Database
-- 💾 Neo4j Agent Memory Service (NAMS)
-- 📊 Langfuse Observability
-- ⚡ Hybrid Retrieval (Graph + Vector + Memory)
+- Google ADK Multi-Agent System
+- GraphRAG with Neo4j Knowledge Graph
+- Context Engineering Pipeline
+- Model Context Protocol (MCP)
+- Milvus Vector Database
+- Neo4j Agent Memory Service (NAMS)
+- Langfuse Observability
+- Hybrid Retrieval (Graph + Vector + Memory)
 
 The platform enables agents to retrieve, reason, plan, collaborate and generate explainable responses using structured knowledge and long-term memory.
 
