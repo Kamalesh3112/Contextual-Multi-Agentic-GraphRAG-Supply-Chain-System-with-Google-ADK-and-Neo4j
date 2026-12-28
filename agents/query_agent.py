@@ -14,7 +14,7 @@ execution requirements.
 # agents/query_agent.py
 import json
 import logging
-from typing import Any
+from typing import Any, cast
 
 from google.adk.tools import GoogleSearch
 
@@ -109,7 +109,7 @@ query_agent = QueryAgent()
 global_registry.register_agent(
     QueryAgent.AGENT_NAME,
     {"intent_classification", "multimodal_extraction"},
-    query_agent._adk_agent,
+    lambda: query_agent._adk_agent,
     True,
     json.dumps({"type": QueryAgent.AGENT_TYPE, "domain": QueryAgent.AGENT_DOMAIN}),
 )
