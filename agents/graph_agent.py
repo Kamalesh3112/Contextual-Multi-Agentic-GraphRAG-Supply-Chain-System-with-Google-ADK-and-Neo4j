@@ -28,7 +28,7 @@ class GraphAgent:
     def __init__(self) -> None:
         self._adk_agent = OpenRouterADKAdapter(name=self.AGENT_NAME, instruction="Construct subgraphs from specified entity maps.")
 
-    def retrieve(self, entities: List[str]) -> Dict[str, Any]:
+    def retrieve(self, entities: list[str]) -> dict[str, Any]:
         logger.info(f"[{self.AGENT_NAME}] Running GraphRAG K-hop schema extraction.")
         return {
             "nodes": [{"id": ent, "type": "Microservice"} for ent in entities],

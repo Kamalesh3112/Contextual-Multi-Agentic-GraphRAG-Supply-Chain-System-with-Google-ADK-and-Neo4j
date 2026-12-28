@@ -43,7 +43,7 @@ class RootAgent:
             instruction="You are the system ingress supervisor. Intercept requests and track execution topologies."
         )
 
-    def execute(self, user_input: str, session_id: str, media_files: Optional[list] = None) -> Dict[str, Any]:
+    def execute(self, user_input: str, session_id: str, media_files: Optional[list] = None) -> dict[str, Any]:
         """
         Primary system ingress interface. delegates incoming context tokens 
         directly through the centralized dynamic task routing DAG manager engine.

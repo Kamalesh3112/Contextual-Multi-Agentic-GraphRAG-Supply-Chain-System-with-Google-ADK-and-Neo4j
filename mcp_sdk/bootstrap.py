@@ -11,7 +11,7 @@ from __future__ import annotations
 from asyncio.log import logger
 import logging
 
-from typing import TYPE_CHECKING, Iterable
+from collections.abc import Iterable
 
 from config.settings import settings
 

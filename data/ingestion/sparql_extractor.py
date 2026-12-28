@@ -20,9 +20,9 @@ class SparqlExtractorClient:
 
             return self.sparql.query().convert()
 
-        except Exception as e:
+        except Exception() as e:
             
-            logging.error(f"SPARQL Query failed: {e}")
+            logger.exception(f"SPARQL Query failed: {e}")
             return {"error": str(e),
                     "results": {"bindings": []}
                    }

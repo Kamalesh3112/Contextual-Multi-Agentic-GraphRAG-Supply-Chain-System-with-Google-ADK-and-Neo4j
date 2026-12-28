@@ -94,18 +94,18 @@ class RiskAgent(OpenRouterADKAdapter):
             runner=runner_client
         )
 
-    def assess_risk(self, graph_topology: Dict[str, Any]) -> Dict[str, Any]:
+    def assess_risk(self, graph_topology: dict[str, Any]) -> dict[str, Any]:
         """
         Calculates propagation risks using programmatic graph characteristics 
         complemented by deep deep-parameter model reasoning.
         """
         logger.info(f"[{self.AGENT_NAME}] Initiating topology threat vector analysis.")
         
-        nodes: List[Dict[str, Any]] = graph_topology.get("nodes", [])
-        edges: List[Dict[str, Any]] = graph_topology.get("edges", [])
+        nodes: list[dict[str, Any]] = graph_topology.get("nodes", [])
+        edges: list[dict[str, Any]] = graph_topology.get("edges", [])
         
         # 1. Deterministic/Programmatic Feature Extraction Gate
-        programmatic_warnings: List[str] = []
+        programmatic_warnings: list[str] = []
         base_calculated_score: float = 0.1
         
         if len(nodes) < 3:
@@ -130,13 +130,13 @@ class RiskAgent(OpenRouterADKAdapter):
             # Execute inference loop through standard ADK object paths (.run)
             adk_output = self.run(user_prompt=reasoning_prompt)
             cleaned_text = adk_output.text.strip()
-            
+            import string as str
             if cleaned_text.startswith("```json"):
-                cleaned_text = cleaned_text[7:]
+                cleaned_text = str.removeprefix(cleaned_text, "```json")
             if cleaned_text.endswith("```"):
-                cleaned_text = cleaned_text[:-3]
+                cleaned_text = str.removeprefix(cleaned_text, "'''")
                 
-            parsed_analysis: Dict[str, Any] = json.loads(cleaned_text.strip())
+            parsed_analysis: dict[str, Any] = json.loads(cleaned_text.strip())
             
             parsed_analysis["identified_vulnerabilities"] = list(
                 set(parsed_analysis.get("identified_vulnerabilities", []) + programmatic_warnings)
@@ -145,8 +145,8 @@ class RiskAgent(OpenRouterADKAdapter):
             
             return parsed_analysis
 
-        except Exception as e:
-            logger.error(f"[{self.AGENT_NAME}] Advanced reasoning exception: {e}. Falling back to clean deterministic parameters.")
+        except Exception() as e:
+            logger.exception(f"[{self.AGENT_NAME}] Advanced reasoning exception: {e}. Falling back to clean deterministic parameters.")
             # Fail-safe operational compliance packet returned if api layer times out or drops frames
             return {
                 "risk_score": base_calculated_score,

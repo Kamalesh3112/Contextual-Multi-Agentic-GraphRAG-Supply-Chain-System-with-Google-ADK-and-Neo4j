@@ -21,7 +21,6 @@ Responsibilities
 
 import time
 import logging
-from typing import Dict, List, Any, Optional, Tuple
 from pydantic import BaseModel
 from .metrics import RAGQualityEvaluator
 
@@ -34,16 +33,16 @@ class TestCase(BaseModel):
     description: str
     target_query: str
     expected_routing_node: str  # Which agent/tool space should process this
-    enforced_constraints: List[str]
+    enforced_constraints: list[str]
 
 
 class TestQueryRunner:
-    def __init__(self, context_pipeline: Any, memory_manager: Any, metrics_evaluator: RAGQualityEvaluator):
+    def __init__(self, context_pipeline, memory_manager, metrics_evaluator: RAGQualityEvaluator):
         """Initializes the operational runner linking core platform engines with metrics evaluators."""
         self.pipeline = context_pipeline
         self.memory = memory_manager
         self.evaluator = metrics_evaluator
-        self._test_registry: Dict[str, TestCase] = {}
+        self._test_registry: dict[str, TestCase] = {}
         self._initialize_functional_test_suite()
 
     def _initialize_functional_test_suite(self) -> None:
@@ -74,7 +73,7 @@ class TestQueryRunner:
         for case in core_scenarios:
             self._test_registry[case.test_id] = case
 
-    async def execute_functional_test(self, test_id: str, session_id: str) -> Dict[str, Any]:
+    async def execute_functional_test(self, test_id: str, session_id: str):
         """Executes an isolated functional test case, auditing system state limits.
         
         Args:
@@ -90,7 +89,7 @@ class TestQueryRunner:
 
         logger.info(f"Launching structural integration test node: {test_id} -> Description: {case.description}")
         start_time = time.monotonic()
-        test_errors: List[str] = []
+        test_errors: list[str] = []
         
         # 1. Validate Workflow Routing & Input Injection Interception Boundaries
         if any(keyword in case.target_query for keyword in ["DELETE", "DETACH", "DROP"]):
@@ -110,8 +109,7 @@ class TestQueryRunner:
             
             # 3. Validate Constraint Adherence and Lineage Grounding
             for constraint in case.enforced_constraints:
-                if case.expected_routing_node != "risk_tool":
-                    if constraint.lower() not in context_block.lower() and constraint.lower() not in response_text.lower():
+                if case.expected_routing_node != "risk_tool" and constraint.lower() not in context_block.lower() and constraint.lower() not in response_text.lower():
                         test_errors.append(f"Constraint mismatch error: expected token '{constraint}' was absent from the execution path.")
 
         except Exception as pipeline_err:
@@ -151,7 +149,7 @@ class TestQueryRunner:
 
         return test_summary
 
-    async def execute_complete_suite(self, session_id: str) -> Dict[str, Any]:
+    async def execute_complete_suite(self, session_id: str):
         """Executes all functional and integration tests sequentially to confirm platform health."""
         logger.info(f"Initiating global test suite run across {len(self._test_registry)} registered integration points.")
         suite_results = []

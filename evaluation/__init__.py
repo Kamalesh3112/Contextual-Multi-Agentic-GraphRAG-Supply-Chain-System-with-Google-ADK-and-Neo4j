@@ -48,7 +48,7 @@ reasoning and response quality.
 """
 
 import logging
-from typing import Optional, Any, List
+from typing import Optional, any, list
 from pydantic import BaseModel, Field
 
 # 1. Setup Package-Level Production Logging

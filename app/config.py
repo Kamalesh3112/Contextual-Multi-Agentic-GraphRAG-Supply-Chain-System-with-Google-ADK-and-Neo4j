@@ -108,7 +108,7 @@ class ApplicationStateRegistry:
     def __init__(self, validated_settings: Settings):
         """Initializes the runtime state container."""
         self.settings = validated_settings
-        self.services: Dict[str, Any] = {}
+        self.services: dict[str, Any] = {}
         self._is_ready = False
 
     def verify_critical_variables(self) -> None:

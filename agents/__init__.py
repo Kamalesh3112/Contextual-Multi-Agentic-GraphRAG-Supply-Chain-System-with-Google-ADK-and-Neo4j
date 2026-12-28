@@ -19,5 +19,5 @@ try:
     logger.info("Successfully initialized the ADK Multi-Agent GraphRAG Package.")
 
 except ImportError as e:
-    logger.error(f"Failed to bootstrap ADK package components: {e}")
-    raise e
+    logger.exception(f"Failed to bootstrap ADK package components: {e}")
+    raise

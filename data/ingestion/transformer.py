@@ -1,4 +1,4 @@
-from typing import Dict, List
+from typing import dict, list
 
 from graph.schema.nodes import CORE_NODES
 from graph.schema.relationships import CORE_RELATIONSHIPS
@@ -8,7 +8,7 @@ class GraphTransformer:
 
     # NODE TRANSFORMATIONS
     @staticmethod
-    def transform_company(record: Dict) -> Dict:
+    def transform_company(record: dict) -> dict:
 
         company_uri = record.get("company", "")
         company_id = company_uri.split("/")[-1]
@@ -20,7 +20,7 @@ class GraphTransformer:
         }
 
     @staticmethod
-    def transform_country(record: Dict) -> Dict:
+    def transform_country(record: dict) -> dict:
 
         country_uri = record.get("country", "")
         country_code = country_uri.split("/")[-1]
@@ -32,7 +32,7 @@ class GraphTransformer:
         }
 
     @staticmethod
-    def transform_port(record: Dict) -> Dict:
+    def transform_port(record: dict) -> dict:
 
         port_uri = record.get("port", "")
         port_id = port_uri.split("/")[-1]
@@ -44,7 +44,7 @@ class GraphTransformer:
         }
 
     @staticmethod
-    def transform_product(record: Dict) -> Dict:
+    def transform_product(record: dict) -> dict:
 
         product_uri = record.get("product", "")
         product_id = product_uri.split("/")[-1]
@@ -56,7 +56,7 @@ class GraphTransformer:
         }
 
     @staticmethod
-    def transform_shipment(record: Dict) -> Dict:
+    def transform_shipment(record: dict) -> dict:
 
         shipment_uri = record.get("shipment", "")
         shipment_id = shipment_uri.split("/")[-1]
@@ -73,7 +73,7 @@ class GraphTransformer:
         risk_type: str,
         severity: float,
         description: str
-    ) -> Dict:
+    ) -> dict:
 
         return {
             "label": CORE_NODES["RISK"],
@@ -89,7 +89,7 @@ class GraphTransformer:
     def company_country_relationship(
         company_id: str,
         country_code: str
-    ) -> Dict:
+    ) -> dict:
 
         return {
             "source_label": CORE_NODES["COMPANY"],
@@ -106,7 +106,7 @@ class GraphTransformer:
     def company_supplier_relationship(
         supplier_id: str,
         company_id: str
-    ) -> Dict:
+    ) -> dict:
 
         return {
             "source_label": CORE_NODES["COMPANY"],
@@ -123,7 +123,7 @@ class GraphTransformer:
     def company_port_relationship(
         company_id: str,
         port_id: str
-    ) -> Dict:
+    ) -> dict:
 
         return {
             "source_label": CORE_NODES["COMPANY"],
@@ -140,7 +140,7 @@ class GraphTransformer:
     def company_risk_relationship(
         company_id: str,
         risk_id: str
-    ) -> Dict:
+    ) -> dict:
 
         return {
             "source_label": CORE_NODES["COMPANY"],
@@ -157,7 +157,7 @@ class GraphTransformer:
     def country_risk_relationship(
         country_code: str,
         risk_id: str
-    ) -> Dict:
+    ) -> dict:
 
         return {
             "source_label": CORE_NODES["COUNTRY"],
@@ -174,7 +174,7 @@ class GraphTransformer:
     def shipment_port_relationship(
         shipment_id: str,
         port_id: str
-    ) -> Dict:
+    ) -> dict:
 
         return {
             "source_label": CORE_NODES["SHIPMENT"],
@@ -191,7 +191,7 @@ class GraphTransformer:
     def dependency_relationship(
         company_id: str,
         dependency_company_id: str
-    ) -> Dict:
+    ) -> dict:
 
         return {
             "source_label": CORE_NODES["COMPANY"],
@@ -208,8 +208,8 @@ class GraphTransformer:
     # BULK TRANSFORMATIONS
     @staticmethod
     def transform_companies(
-        records: List[Dict]
-    ) -> List[Dict]:
+        records: list[dict]
+    ) -> list[dict]:
 
         return [
             GraphTransformer.transform_company(record)
@@ -218,8 +218,8 @@ class GraphTransformer:
 
     @staticmethod
     def transform_countries(
-        records: List[Dict]
-    ) -> List[Dict]:
+        records: list[dict]
+    ) -> list[dict]:
 
         return [
             GraphTransformer.transform_country(record)
@@ -228,8 +228,8 @@ class GraphTransformer:
 
     @staticmethod
     def transform_ports(
-        records: List[Dict]
-    ) -> List[Dict]:
+        records: list[dict]
+    ) -> list[dict]:
 
         return [
             GraphTransformer.transform_port(record)
@@ -238,8 +238,8 @@ class GraphTransformer:
 
     @staticmethod
     def transform_products(
-        records: List[Dict]
-    ) -> List[Dict]:
+        records: list[dict]
+    ) -> list[dict]:
 
         return [
             GraphTransformer.transform_product(record)
@@ -248,8 +248,8 @@ class GraphTransformer:
 
     @staticmethod
     def transform_shipments(
-        records: List[Dict]
-    ) -> List[Dict]:
+        records: list[dict]
+    ) -> list[dict]:
 
         return [
             GraphTransformer.transform_shipment(record)

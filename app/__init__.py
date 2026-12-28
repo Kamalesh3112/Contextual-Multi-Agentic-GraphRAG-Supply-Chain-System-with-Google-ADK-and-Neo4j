@@ -50,7 +50,7 @@ try:
     from .main import run_application_bootstrap
     
 except ImportError as err:
-    logger.critical(
+    logger.exception(
         f"Critical Infrastructure Fault: Failed to initialize application bootstrap submodules "
         f"within the app namespace. Verify workspace path consistency. Error: {str(err)}"
     )

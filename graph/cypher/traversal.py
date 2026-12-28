@@ -133,6 +133,8 @@ class GraphTraversal:
         self,
         company_id: str
     ):
+        self.upstream_risks = upstream_risks_traversal
+        self.country_risks= country_risks_traversal
 
         return {
 

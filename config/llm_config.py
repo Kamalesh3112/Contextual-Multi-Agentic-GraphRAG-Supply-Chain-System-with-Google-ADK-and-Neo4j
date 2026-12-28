@@ -22,7 +22,7 @@ def generate_llm_output(prompt: str) -> str:
 
         return responses.choices[0].message.content
     
-    except Exception as e:             
+    except Exception() as e:             
         
         logger.error(
             f"Primary model failed: {str(e)}"

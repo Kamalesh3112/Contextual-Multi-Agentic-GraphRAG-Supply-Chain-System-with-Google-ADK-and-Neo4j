@@ -41,7 +41,7 @@ import asyncio
 import logging
 import signal
 import sys
-from typing import Any, Dict, List, Optional
+from typing import dict, list, Optional
 
 from config.settings import settings
 from config import app_state
@@ -123,7 +123,7 @@ class PlatformLifecycleManager:
             while not self.shutdown_triggered:
                 await asyncio.sleep(1.0)
 
-        except Exception as startup_err:
+        except Exception() as startup_err:
             logger.critical(f"FATAL: Application bootstrap failed during sequence execution: {startup_err}")
             await self.shutdown_lifecycle()
             sys.exit(1)
@@ -157,15 +157,15 @@ class PlatformLifecycleManager:
             try:
                 logger.info("[SHUTDOWN] Flushing Neo4j driver pools and httpx transport sessions...")
                 await app_state.get_service("nams_client").close_connections()
-            except Exception as e:
-                logger.error(f"Error terminating graph connection driver pools: {e}")
+            except Exception() as e:
+                logger.exception(f"Error terminating graph connection driver pools: {e}")
 
         if "tracer" in app_state.services:
             try:
                 logger.info("[SHUTDOWN] Flushing outstanding Langfuse telemetry event tracks...")
                 app_state.get_service("tracer").flush_tracer()
-            except Exception as e:
-                logger.error(f"Error executing telemetry pipeline buffer flush: {e}")
+            except Exception() as e:
+                logger.exception(f"Error executing telemetry pipeline buffer flush: {e}")
 
         if "vector_store" in app_state.services:
             logger.info("[SHUTDOWN] Closing active pyMilvus client cluster linkages...")

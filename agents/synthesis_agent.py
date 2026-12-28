@@ -58,10 +58,10 @@ class SynthesisAgent(OpenRouterADKAdapter):
     def generate_response(
         self, 
         user_input: str, 
-        graph_context: Dict[str, Any], 
-        risk_context: Dict[str, Any], 
-        history: List[Dict[str, Any]]
-    ) -> Dict[str, Any]:
+        graph_context: dict[str, Any], 
+        risk_context: dict[str, Any], 
+        history: list[dict[str, Any]]
+    ) -> dict[str, Any]:
         """
         Gathers structural inputs from all independent layers, compiles a localized 
         long-context template prompt, and calls the primary 550B inference model engine.
@@ -96,7 +96,7 @@ class SynthesisAgent(OpenRouterADKAdapter):
             }
 
         except Exception as e:
-            logger.error(f"[{self.AGENT_NAME}] Error during executive synthesis processing run: {e}", exc_info=True)
+            logger.exception(f"[{self.AGENT_NAME}] Error during executive synthesis processing run: {e}", exc_info=True)
             fallback_text = (
                 f"### System Alert Notification\n"
                 f"The high-parameter reasoning engine is temporarily unavailable. Data has been consolidated programmatically.\n\n"

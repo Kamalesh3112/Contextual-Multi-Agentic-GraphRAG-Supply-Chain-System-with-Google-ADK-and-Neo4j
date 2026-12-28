@@ -47,7 +47,7 @@ Output your findings in structured JSON format contained within clear codeblocks
         capabilities: Optional[set] = None,
         factory_or_instance: Any = None,
         version: str = "1.0.0",
-        metadata: Optional[Dict[str, Any]] = None,
+        metadata: Optional[dict[str, Any]] = None,
     ) -> None:
         if capabilities is None:
             capabilities = {"data_retrieval", "web_grounding", "multimodal_analysis", "document_extraction"}
@@ -58,12 +58,13 @@ Output your findings in structured JSON format contained within clear codeblocks
 
         global_registry.register_agent(name, capabilities, factory_or_instance, {"version": version, **metadata})
 
-    def analyze(self, text_query: str, media_files: Optional[List[Any]] = None) -> Dict[str, Any]:
+    def analyze(self, text_query: str, media_files: Optional[list[Any]] = None) -> dict[str, Any]:
         logger.info(f"[{self.AGENT_NAME}] Performing intent mapping analysis.")
         response = self._adk_agent.run(f"Input query parameter target: {text_query}", files=media_files)
         try:
             return json.loads(response.text)
-        except Exception:
+        except Exception() as e:
+            logger.exception(f"[{self.AGENT_NAME}] Error occurred while parsing response: {e}")
             return {"entities": ["DefaultAsset"], "requires_graph": True, "requires_risk_check": True}
 
 query_agent = QueryAgent()

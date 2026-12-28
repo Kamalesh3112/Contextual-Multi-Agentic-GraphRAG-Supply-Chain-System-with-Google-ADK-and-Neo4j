@@ -14,7 +14,7 @@ Responsibilities: Responsible for long-term, short-term and reasoning memory man
 
 import json
 import logging
-from typing import Dict, Any, List, Optional
+from typing import dict, Any, Optional
 from google.adk.agents import Agent
 from agents.registry import global_registry
 from orchestration.llm_provider import OpenRouterADKAdapter, OpenRouterClient
@@ -50,9 +50,9 @@ class MemoryAgent(OpenRouterADKAdapter):
         )
         
         # In-memory session tracking ledger acting as a buffer before Neo4j NAMS persistence
-        self.short_term_store: Dict[str, List[Dict[str, Any]]] = {}
+        self.short_term_store: dict[str, list[dict[str, Any]]] = {}
 
-    def retrieve_context(self, session_id: str) -> List[Dict[str, Any]]:
+    def retrieve_context(self, session_id: str) -> list[dict[str, Any]]:
         """
         Fetches short-term interaction buffers and fetches historical context records 
         from the Neo4j Agent Memory Service (NAMS).
@@ -66,10 +66,10 @@ class MemoryAgent(OpenRouterADKAdapter):
             combined_context = nams_records + local_history
             return combined_context
         except Exception as e:
-            logger.error(f"[{self.AGENT_NAME}] NAMS retrieval exception: {e}. Falling back to clean local buffers.")
+            logger.exception(f"[{self.AGENT_NAME}] NAMS retrieval exception: {e}. Falling back to clean local buffers.")
             return local_history
 
-    def update_memory(self, session_id: str, query: str, response: Dict[str, Any]) -> None:
+    def update_memory(self, session_id: str, query: str, response: dict[str, Any]) -> None:
         """
         Stores current multi-turn execution parameters, triggers contextual reflection, 
         and updates long-term Neo4j graph storage layers.
@@ -93,9 +93,9 @@ class MemoryAgent(OpenRouterADKAdapter):
             
             self._write_to_nams_graph_store(session_id, query, response, reflection_trace)
         except Exception as e:
-            logger.error(f"[{self.AGENT_NAME}] Post-execution memory update loop failed: {e}")
+            logger.exception(f"[{self.AGENT_NAME}] Post-execution memory update loop failed: {e}")
 
-    def generate_reflection_trace(self, last_query: str, last_response: Dict[str, Any]) -> str:
+    def generate_reflection_trace(self, last_query: str, last_response: dict[str, Any]) -> str:
         """
         Leverages the underlying high-parameter Nemotron model to compile compressed context traces 
         and historical facts, saving downstream token usage.
@@ -109,7 +109,7 @@ class MemoryAgent(OpenRouterADKAdapter):
         adk_output = self.run(user_prompt=prompt)
         return adk_output.text
 
-    def _query_nams_graph_store(self, session_id: str) -> List[Dict[str, Any]]:
+    def _query_nams_graph_store(self, session_id: str) -> list[dict[str, Any]]:
         """
         Private driver hook simulating connection pathways to Neo4j Agent Memory Service endpoints.
         """
@@ -117,7 +117,7 @@ class MemoryAgent(OpenRouterADKAdapter):
         logger.debug(f"[{self.AGENT_NAME}] Cypher query dispatched to NAMS cluster endpoint for session index target.")
         return []
 
-    def _write_to_nams_graph_store(self, session_id: str, query: str, response: Dict[str, Any], reflection: str) -> None:
+    def _write_to_nams_graph_store(self, session_id: str, query: str, response: dict[str, Any], reflection: str) -> None:
         """
         Private driver hook writing persistent state connections directly into the graph memory database.
         """

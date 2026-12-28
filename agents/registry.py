@@ -45,18 +45,18 @@ class ADKAgentRegistry:
         self._lock = threading.Lock()
         
         # Internal registries tracking static metrics, live objects, and lifecycle blueprints
-        self._blueprints: Dict[str, Dict[str, Any]] = {}
-        self._instances: Dict[str, Agent] = {}
-        self._workers: Dict[str, Set[str]] = {}  # Tracks running process IDs against agent targets
+        self._blueprints: dict[str, dict[str, Any]] = {}
+        self._instances: dict[str, Agent] = {}
+        self._workers: dict[str, set[str]] = {}  # Tracks running process IDs against agent targets
 
     def register_agent(
         self,
         name: str,
-        capabilities: Set[str],
+        capabilities: set[str],
         factory_or_instance: Union[Agent, Callable[..., Agent]],
         is_singleton: bool = True,
         version: str = "1.0.0",
-        metadata: Optional[Dict[str, Any]] = None
+        metadata: Optional[dict[str, Any]] = None
     ) -> None:
         """
         Registers an entity into the centralized catalog.
@@ -123,11 +123,11 @@ class ADKAgentRegistry:
                     if not isinstance(new_agent, Agent):
                         raise TypeError("Factory generation output must adhere to google.adk.agents.Agent specification.")
                     return new_agent
-            except Exception as e:
-                logger.error(f"Factory failure while executing code generation initialization for '{name}': {e}")
+            except Exception() as e:
+                logger.exception(f"Factory failure while executing code generation initialization for '{name}': {e}")
                 return None
 
-    def discover_by_name(self, name: str) -> Optional[Dict[str, Any]]:
+    def discover_by_name(self, name: str) -> Optional[dict[str, Any]]:
         """Returns metadata description map matches directly using structural identity indexes."""
         with self._lock:
             blueprint = self._blueprints.get(name)
@@ -135,7 +135,7 @@ class ADKAgentRegistry:
                 return None
             return self._extract_metadata_summary(blueprint)
 
-    def discover_by_capability(self, required_capability: str) -> List[Dict[str, Any]]:
+    def discover_by_capability(self, required_capability: str) -> list[dict[str, Any]]:
         """Scans active records for matching capabilities or exposed task tools."""
         with self._lock:
             matched_set = []
@@ -144,12 +144,12 @@ class ADKAgentRegistry:
                     matched_set.append(self._extract_metadata_summary(bp))
             return matched_set
 
-    def list_agents(self) -> List[Dict[str, Any]]:
+    def list_agents(self) -> list[dict[str, Any]]:
         """Compiles a ledger of all tracked entries across the application ecosystem."""
         with self._lock:
             return [self._extract_metadata_summary(bp) for bp in self._blueprints.values()]
 
-    def perform_health_check(self, name: str) -> Dict[str, Any]:
+    def perform_health_check(self, name: str) -> dict[str, Any]:
         """
         Validates the configuration properties and instance health of an agent.
         """
@@ -200,12 +200,12 @@ class ADKAgentRegistry:
                 self._workers[agent_name].discard(worker_id)
                 logger.debug(f"Worker tracking hook '{worker_id}' released from system cluster allocation stack.")
 
-    def discover_active_workers(self, agent_name: str) -> List[str]:
+    def discover_active_workers(self, agent_name: str) -> list[str]:
         """Discovers active agent resource footprints or runtime task vectors assigned to a given component."""
         with self._lock:
             return list(self._workers.get(agent_name, set()))
 
-    def _extract_metadata_summary(self, blueprint: Dict[str, Any]) -> Dict[str, Any]:
+    def _extract_metadata_summary(self, blueprint: dict[str, Any]) -> dict[str, Any]:
         """Internal helper to safely map schema parameters into isolated payload packets."""
         return {
             "name": blueprint["name"],
