@@ -30,19 +30,20 @@ Responsibilities:
 """
 
 import logging
-from typing import Dict, List, Any, Optional, Tuple
+from typing import Any
+
 from .nams_client import NAMSClient
 
-logger = logging.getLogger("GraphRAG.NAMSMemory.EntityMemory")
+logger: logging.Logger = logging.getLogger(name="GraphRAG.NAMSMemory.EntityMemory")
 
 
 class EntityMemoryGraph:
     def __init__(self, app_settings: Any, nams_client: NAMSClient):
         """Initializes the entity graph database tracker with explicit client pipelines."""
-        self.settings = app_settings
-        self.nams_client = nams_client
+        self.settings: Any = app_settings
+        self.nams_client:NAMSClient = nams_client
 
-    async def store_entity(self, entity_name: str, entity_type: str, attributes: Dict[str, Any]) -> None:
+    async def store_entity(self, entity_name: str, entity_type: str, attributes: dict[str, Any]) -> None:
         """Saves or expands an entity node within the graph database environment.
         
         Applies a structural incremental patch list pattern to log changes, 
@@ -70,10 +71,10 @@ class EntityMemoryGraph:
         
         try:
             await self.nams_client.execute_graph_mutation(cypher_mutation, payload_params)
-            logger.info(f"Successfully committed entity structure state adjustments: [{entity_type}] {entity_name}")
+            logger.info(msg=f"Successfully committed entity structure state adjustments: [{entity_type}] {entity_name}")
         except Exception as e:
-            logger.error(f"Failed to record entity attributes modifications inside graph repository: {e}")
-            raise e
+            logger.exception(msg=f"Failed to record entity attributes modifications inside graph repository: {e}")
+            raise
 
     async def track_entity_evolution(self, entity_name: str, observation_summary: str, session_id: str) -> None:
         """Appends historical observations to an entity, tying the updates to an active session context."""
@@ -96,20 +97,20 @@ class EntityMemoryGraph:
         try:
             await self.nams_client.execute_graph_mutation(cypher_mutation, params)
         except Exception as e:
-            logger.warning(f"Unable to cleanly log entity trajectory evolution markers: {e}")
+            logger.exception(msg=f"Unable to cleanly log entity trajectory evolution markers: {e}")
 
     async def store_relationship(
         self, 
         source_name: str, 
         relationship_type: str, 
         target_name: str, 
-        properties: Dict[str, Any]
+        properties: dict[str, Any]
     ) -> None:
         """Constructs an explicit directed edge mapping interactions between entities.
         
         Normalizes edge relationship tokens to strict uppercase layout requirements.
         """
-        rel_token = relationship_type.upper().strip().replace(" ", "_")
+        rel_token: str = relationship_type.upper().strip().replace(" ", "_")
         
         # Dynamic query insertion formatting safely isolated from parameter block targets
         cypher_mutation = f"""
@@ -127,9 +128,9 @@ class EntityMemoryGraph:
         }
         try:
             await self.nams_client.execute_graph_mutation(cypher_mutation, params)
-            logger.info(f"Established graph topology edge connection: ({source_name})-[{rel_token}]->({target_name})")
+            logger.info(msg=f"Established graph topology edge connection: ({source_name})-[{rel_token}]->({target_name})")
         except Exception as e:
-            logger.error(f"Failed to build persistent graph relationship link structures: {e}")
+            logger.exception(msg=f"Failed to build persistent graph relationship link structures: {e}")
 
     async def resolve_entity_identities(self, target_alias: str, canonical_name: str) -> None:
         """Links aliases or entity variations back to a single primary canonical parent node."""
@@ -146,11 +147,11 @@ class EntityMemoryGraph:
         }
         try:
             await self.nams_client.execute_graph_mutation(cypher_mutation, params)
-            logger.info(f"Entity identification match resolved: '{target_alias}' is linked as an alias of '{canonical_name}'")
+            logger.info(msg=f"Entity identification match resolved: '{target_alias}' is linked as an alias of '{canonical_name}'")
         except Exception as e:
-            logger.error(f"Identity resolution step failed to link overlapping definitions: {e}")
+            logger.exception(msg=f"Identity resolution step failed to link overlapping definitions: {e}")
 
-    async def support_entity_linking(self, text_chunk_id: str, extracted_entities: List[str]) -> None:
+    async def support_entity_linking(self, text_chunk_id: str, extracted_entities: list[str]) -> None:
         """Links graph entity entities directly back to their source document chunk identifiers."""
         cypher_mutation = """
         UNWIND $entities AS entity_name
@@ -166,9 +167,9 @@ class EntityMemoryGraph:
         try:
             await self.nams_client.execute_graph_mutation(cypher_mutation, params)
         except Exception as e:
-            logger.warning(f"Could not map document index tracking constraints back to target graph structures: {e}")
+            logger.exception(msg=f"Could not map document index tracking constraints back to target graph structures: {e}")
 
-    async def long_term_entity_recall(self, seed_entity_name: str, max_neighborhood_depth: int = 2) -> Dict[str, Any]:
+    async def long_term_entity_recall(self, seed_entity_name: str, max_neighborhood_depth: int = 2) -> dict[str, Any]:
         """Retrieves an entity's complete multi-hop relationship network for deep reasoning.
         
         Args:
@@ -185,7 +186,7 @@ class EntityMemoryGraph:
         """
         
         # Safe constraint limit truncation
-        depth = min(max(max_neighborhood_depth, 1), 3)
+        depth: int = min(max(max_neighborhood_depth, 1), 3)
         
         try:
             records = await self.nams_client.execute_graph_query(cypher_query, {"name": seed_entity_name.strip()})
@@ -199,5 +200,5 @@ class EntityMemoryGraph:
                 "message": "Long-term tracking contextual maps extracted successfully."
             }
         except Exception as critical_err:
-            logger.error(f"Long term graph routing recall exception encountered: {critical_err}")
-            return {"entity": seed_entity_name, "error": str(critical_err)}
+            logger.exception(msg="Long term graph routing recall exception encountered")
+            return {"entity": seed_entity_name, "error": str(object=critical_err)}

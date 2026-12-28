@@ -32,7 +32,8 @@ Responsibilities:
 """
 
 import logging
-from typing import Dict, List, Any, Optional
+from typing import Any
+
 from .nams_client import NAMSClient
 
 logger = logging.getLogger("GraphRAG.NAMSMemory.ReasoningTraceMemory")
@@ -74,14 +75,14 @@ class ReasoningTraceMemory:
             await self.nams_client.execute_graph_mutation(cypher_mutation, params)
             logger.info(f"Recorded step {step_index} reasoning block for agent '{agent_id}'.")
         except Exception as e:
-            logger.error(f"Failed to append reasoning chain chunk onto graph network structures: {e}")
+            logger.exception(f"Failed to append reasoning chain chunk onto graph network structures: {e}")
 
     async def store_execution_trace(
         self, 
         session_id: str, 
         task_id: str, 
         action_taken: str, 
-        result_payload: Dict[str, Any]
+        result_payload: dict[str, Any]
     ) -> None:
         """Stores a hard tool or algorithmic execution record, mapping results back to parent tasks."""
         import json
@@ -107,13 +108,13 @@ class ReasoningTraceMemory:
         try:
             await self.nams_client.execute_graph_mutation(cypher_mutation, params)
         except Exception as e:
-            logger.warning(f"Could not persist operational execution trace metric fields: {e}")
+            logger.exception(msg=f"Could not persist operational execution trace metric fields: {e}")
 
     async def store_planning_decision(
         self, 
         session_id: str, 
         objective: str, 
-        strategy_steps: List[str]
+        strategy_steps: list[str]
     ) -> None:
         """Registers a dynamic plan optimization map detailing target strategic actions."""
         cypher_mutation = """
@@ -135,13 +136,13 @@ class ReasoningTraceMemory:
             await self.nams_client.execute_graph_mutation(cypher_mutation, params)
             logger.info(f"Committed new strategic planning boundary for target context session: {session_id}")
         except Exception as e:
-            logger.error(f"Planning record storage rejected by graph server layer: {e}")
+            logger.exception(msg=f"Planning record storage rejected by graph server layer: {e}")
 
     async def store_retrieval_history(
         self, 
         session_id: str, 
         query_used: str, 
-        source_identifiers: List[str]
+        source_identifiers: list[str]
     ) -> None:
         """Tracks exactly what data hooks or vector shards were utilized to formulate response parameters."""
         cypher_mutation = """
@@ -162,7 +163,7 @@ class ReasoningTraceMemory:
         try:
             await self.nams_client.execute_graph_mutation(cypher_mutation, params)
         except Exception as e:
-            logger.warning(f"Failed to cache underlying source retrieval logs: {e}")
+            logger.exception(msg=f"Failed to cache underlying source retrieval logs: {e}")
 
     async def store_intermediate_reasoning(self, session_id: str, temporary_thought: str) -> None:
         """Stores non-final candidate sub-thoughts to evaluate agent doubt or execution dead-ends."""
@@ -177,9 +178,9 @@ class ReasoningTraceMemory:
         try:
             await self.nams_client.execute_graph_mutation(cypher_mutation, {"session_id": session_id, "thought": temporary_thought})
         except Exception as e:
-            logger.debug(f"Transient observation tracking failure safely skipped: {e}")
+            logger.exception(msg=f"Transient observation tracking failure safely skipped: {e}")
 
-    async def retrieve_active_traces(self, session_id: str, limit: int = 5) -> List[Dict[str, Any]]:
+    async def retrieve_active_traces(self, session_id: str, limit: int = 5) -> list[dict[str, Any]]:
         """Retrieves the most recent reasoning actions to keep the agent execution context aligned."""
         cypher_query = """
         MATCH (s:Session {id: $session_id})-[:TRACKS_AGENT]->(a:Agent)-[:GENERATED_THOUGHT]->(tc:ReasoningChain)
@@ -194,10 +195,10 @@ class ReasoningTraceMemory:
                 for r in reversed(records)
             ]
         except Exception as e:
-            logger.error(f"Error extracting active thinking traces out of memory space: {e}")
+            logger.exception(msg=f"Error extracting active thinking traces out of memory space: {e}")
             return []
 
-    async def compile_reasoning_replay(self, session_id: str) -> Dict[str, Any]:
+    async def compile_reasoning_replay(self, session_id: str) -> dict[str, Any]:
         """Compiles a complete chronological log of thoughts, actions, and plans to evaluate system decisions."""
         cypher_query = """
         MATCH (s:Session {id: $session_id})
@@ -214,7 +215,7 @@ class ReasoningTraceMemory:
                 "status": "Chronological trace mapping aggregated successfully."
             }
         except Exception as err:
-            logger.error(f"Failed to generate structured system replay audit trail: {err}")
+            logger.exception(msg=f"Failed to generate structured system replay audit trail: {err}")
             return {"session_id": session_id, "error": str(err)}
 
     async def clear_session_traces(self, session_id: str) -> None:
@@ -232,4 +233,4 @@ class ReasoningTraceMemory:
             await self.nams_client.execute_graph_mutation(cypher_mutation, {"session_id": session_id})
             logger.info(f"State tracking parameters for session '{session_id}' safely purged.")
         except Exception as e:
-            logger.error(f"Failed to run structural wipe operations over tracing layers: {e}")
+            logger.exception(msg=f"Failed to run structural wipe operations over tracing layers: {e}")

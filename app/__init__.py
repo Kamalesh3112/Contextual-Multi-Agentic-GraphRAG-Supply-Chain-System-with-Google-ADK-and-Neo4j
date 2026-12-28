@@ -33,7 +33,6 @@ logic separated from infrastructure initialization.
 """
 
 import logging
-from typing import Optional, Any
 
 # 1. Setup Root Platform Logging Environment Trace Footprints
 logger = logging.getLogger("GraphRAG.App")
@@ -49,10 +48,10 @@ try:
     from .config import Settings, settings
     from .main import run_application_bootstrap
     
-except ImportError as err:
+except ImportError:
     logger.exception(
-        f"Critical Infrastructure Fault: Failed to initialize application bootstrap submodules "
-        f"within the app namespace. Verify workspace path consistency. Error: {str(err)}"
+        "Critical Infrastructure Fault: Failed to initialize application bootstrap submodules "
+        "within the app namespace. Verify workspace path consistency."
     )
 
 # -----------------------------------------------------------------------------
@@ -60,15 +59,13 @@ except ImportError as err:
 # -----------------------------------------------------------------------------
 
 __all__ = [
-    # Metadata & Base Engine Configs
-    "__version__",
-    "__runtime_status__",
-    "logger",
-    
     # Configuration Singletons
     "Settings",
-    "settings",
-    
+    "__runtime_status__",
+    # Metadata & Base Engine Configs
+    "__version__",
+    "logger",
     # Core Entry Executables
     "run_application_bootstrap",
+    "settings",
 ]

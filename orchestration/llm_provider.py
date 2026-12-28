@@ -12,11 +12,12 @@ Responsibilities
 • Implement standard execution signature interfaces compatible with ADK.
 """
 
-import os
-import requests
-import logging
 import base64
-from typing import Any, List, Optional, Dict
+import logging
+import os
+from typing import Any
+
+import requests
 from google.adk.agents import Agent
 
 logger = logging.getLogger("ADK.Orchestration.LLMProvider")
@@ -37,23 +38,23 @@ class OpenRouterClient:
         if not self.api_key:
             logger.error("Missing OPENROUTER_API_KEY in environment variables.")
 
-    def run_inference(self, prompt: str, system_instruction: str = "", files: Optional[List[Any]] = None) -> str:
+    def run_inference(self, prompt: str, system_instruction: str = "", files: list[Any] | None = None) -> str:
         """
         Executes text generation request with built-in primary-to-fallback routing logic.
         """
         try:
             logger.info(f"Dispatching inference task to primary model backend: {self.primary_model}")
             return self._call_api(self.primary_model, prompt, system_instruction, files)
-        except Exception as e:
+        except (requests.RequestException, KeyError) as e:
             logger.warning(f"Primary model '{self.primary_model}' failed due to error: {e}. Executing fallback sequence...")
             try:
                 logger.info(f"Dispatching inference task to fallback model backend: {self.fallback_model}")
                 return self._call_api(self.fallback_model, prompt, system_instruction, files)
-            except Exception as critical_error:
+            except (requests.RequestException, KeyError) as critical_error:
                 logger.critical(f"Both primary and fallback models failed. Execution terminated: {critical_error}")
-                raise RuntimeError("All configured inference endpoint configurations are completely exhausted.")
+                raise RuntimeError("All configured inference endpoint configurations are completely exhausted.") from critical_error
 
-    def _call_api(self, model_target: str, prompt: str, system_instruction: str, files: Optional[List[Any]] = None) -> str:
+    def _call_api(self, model_target: str, prompt: str, system_instruction: str, files: list[Any] | None = None) -> str:
         """
         Constructs standard HTTP OpenRouter payloads. Handles file descriptors if present.
         """
@@ -64,44 +65,57 @@ class OpenRouterClient:
             "Content-Type": "application/json",
         }
 
-        def _build_messages() -> List[Dict[str, Any]]:
-            msgs: List[Dict[str, Any]] = []
-            if system_instruction:
-                msgs.append({"role": "system", "content": system_instruction})
-
-            if files:
-                content = [{"type": "text", "text": prompt}]
-                for file_asset in files:
-                    base64_str = None
-                    mime_type = getattr(file_asset, "mime_type", "image/jpeg")
-
-                    if hasattr(file_asset, "base64_data"):
-                        base64_str = file_asset.base64_data
-                    elif hasattr(file_asset, "read"):
-                        try:
-                            base64_str = base64.b64encode(file_asset.read()).decode("utf-8")
-                        except Exception as parse_err:
-                            logger.error(f"Failed parsing raw binary stream metadata buffer: {parse_err}")
-
-                    if base64_str:
-                        content.append({
-                            "type": "image_url",
-                            "image_url": {"url": f"data:{mime_type};base64,{base64_str}"},
-                        })
-
-                msgs.append({"role": "user", "content": content})
-            else:
-                msgs.append({"role": "user", "content": prompt})
-
-            return msgs
-
-        data = {"model": model_target, "messages": _build_messages(), "temperature": 0.2}
+        data = {
+            "model": model_target,
+            "messages": self._build_messages(prompt, system_instruction, files),
+            "temperature": 0.2,
+        }
 
         response = requests.post(self.base_url, headers=headers, json=data, timeout=45)
         response.raise_for_status()
+        return self._extract_response_text(response.json())
 
-        result_json = response.json()
+    def _build_messages(
+        self, prompt: str, system_instruction: str, files: list[Any] | None
+    ) -> list[dict[str, Any]]:
+        messages: list[dict[str, Any]] = []
+        if system_instruction:
+            messages.append({"role": "system", "content": system_instruction})
 
+        if not files:
+            messages.append({"role": "user", "content": prompt})
+            return messages
+
+        content = [{"type": "text", "text": prompt}]
+        for file_asset in files:
+            image_content = self._file_to_image_content(file_asset)
+            if image_content is not None:
+                content.append(image_content)
+        messages.append({"role": "user", "content": content})
+        return messages
+
+    @staticmethod
+    def _file_to_image_content(file_asset: Any) -> dict[str, Any] | None:
+        base64_str = None
+        mime_type = getattr(file_asset, "mime_type", "image/jpeg")
+
+        if hasattr(file_asset, "base64_data"):
+            base64_str = file_asset.base64_data
+        elif hasattr(file_asset, "read"):
+            try:
+                base64_str = base64.b64encode(file_asset.read()).decode("utf-8")
+            except Exception:
+                logger.exception(f"Failed parsing raw binary stream metadata buffer: {file_asset}")
+
+        if not base64_str:
+            return None
+        return {
+            "type": "image_url",
+            "image_url": {"url": f"data:{mime_type};base64,{base64_str}"},
+        }
+
+    @staticmethod
+    def _extract_response_text(result_json: dict[str, Any]) -> str:
         choices = result_json.get("choices") or []
         if not choices:
             raise KeyError("Malformed payload returned from inference server endpoint mapping layer.")
@@ -109,7 +123,7 @@ class OpenRouterClient:
         first = choices[0]
         if isinstance(first, dict) and "message" in first and "content" in first["message"]:
             return first["message"]["content"]
-        if "text" in first:
+        if isinstance(first, dict) and "text" in first:
             return first["text"]
         raise KeyError("Malformed payload returned from inference server endpoint mapping layer.")
 
@@ -123,7 +137,7 @@ class OpenRouterADKAdapter(Agent):
         super().__init__(name=name, model="openrouter-custom-pipeline", instruction=instruction)
         self.runner = runner
 
-    def run(self, user_prompt: str, files: Optional[List[Any]] = None, **kwargs: Any) -> Any:
+    def run_openrouter(self, user_prompt: str, files: list[Any] | None = None, **kwargs: Any) -> Any:
         """
         Overrides the standard execution loop interface.
         Returns a schema container mocking native ADK Response configurations.
@@ -132,7 +146,8 @@ class OpenRouterADKAdapter(Agent):
             def __init__(self, output_text: str):
                 self.text = output_text
 
-        raw_text = self.runner.run_inference(user_prompt, self.instruction, files)
+        system_instruction = self.instruction if isinstance(self.instruction, str) else ""
+        raw_text = self.runner.run_inference(user_prompt, system_instruction, files)
         return ADKResponseMock(raw_text)
 
 

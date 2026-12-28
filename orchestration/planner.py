@@ -13,7 +13,8 @@ multi-agent execution pipeline.
 
 import json
 import logging
-from typing import List, Dict, Any, Set
+from typing import Any
+
 from orchestration.llm_provider import OpenRouterADKAdapter, OpenRouterClient
 
 logger = logging.getLogger("ADK.Orchestration.Planner")
@@ -31,15 +32,15 @@ class PlanningAgent(OpenRouterADKAdapter):
         )
         super().__init__(name="PlanningAgent", instruction=instruction, runner=OpenRouterClient())
 
-    def decompose(self, query: str, intent_meta: Dict[str, Any]) -> List[Dict[str, Any]]:
+    def decompose(self, query: str, intent_meta: dict[str, Any]) -> list[dict[str, Any]]:
         logger.info("[PlanningAgent] Decomposing goal state into atomic tasks.")
         prompt = f"Decompose this user query: '{query}' with metadata parameters: {json.dumps(intent_meta)}"
         try:
-            res = self.run(user_prompt=prompt)
+            res = self.run(content=intent_meta, prompt=prompt, max_tokens = 600)
             cleaned = res.text.strip().removeprefix("```json").removesuffix("```").strip()
             return json.loads(cleaned)
         except Exception as e:
-            logger.error(f"[PlanningAgent] Planning failure: {e}. Executing default baseline plan.")
+            logger.exception(msg=f"[PlanningAgent] Planning failure: {e}. Executing default baseline plan.")
             return [
                 {"task_id": "t1", "agent": "MemoryAgent", "capability": "context_retrieval", "depends_on": []},
                 {"task_id": "t2", "agent": "GraphAgent", "capability": "graph_retrieval", "depends_on": ["t1"]},
@@ -53,11 +54,11 @@ class DependencyGraph:
     Constructs, validates, and sorts directed acyclic dependencies between system tasks.
     """
     def __init__(self) -> None:
-        self.nodes: Set[str] = set()
-        self.adj: Dict[str, List[str]] = {}
-        self.in_degree: Dict[str, int] = {}
+        self.nodes: set[str] = set()
+        self.adj: dict[str, list[str]] = {}
+        self.in_degree: dict[str, int] = {}
 
-    def build_graph(self, tasks: List[Dict[str, Any]]) -> None:
+    def build_graph(self, tasks: list[dict[str, Any]]) -> None:
         for t in tasks:
             tid = t["task_id"]
             self.nodes.add(tid)
@@ -73,7 +74,7 @@ class DependencyGraph:
                 self.adj[dep].append(tid)
                 self.in_degree[tid] = self.in_degree.get(tid, 0) + 1
 
-    def compute_topological_sort(self) -> List[str]:
+    def compute_topological_sort(self) -> list[str]:
         """
         Kahn's algorithm implementation to prevent circular loops and compute execution path vectors.
         """
@@ -101,7 +102,7 @@ class ExecutionPlanner:
     def __init__(self) -> None:
         self.agent = PlanningAgent()
 
-    def generate_workflow_dag(self, raw_query: str, query_metadata: Dict[str, Any]) -> Dict[str, Any]:
+    def generate_workflow_dag(self, raw_query: str, query_metadata: dict[str, Any]) -> dict[str, Any]:
         tasks = self.agent.decompose(raw_query, query_metadata)
         graph = DependencyGraph()
         graph.build_graph(tasks)

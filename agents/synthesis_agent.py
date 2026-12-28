@@ -15,12 +15,14 @@ natural-language responses.
 
 import json
 import logging
-from typing import Dict, Any, List, Optional
-from google.adk.agents import Agent
+from typing import Any
+
+from google.adk.agents.context import Context
+
 from agents.registry import global_registry
 from orchestration.llm_provider import OpenRouterADKAdapter, OpenRouterClient
 
-logger = logging.getLogger("ADK.SynthesisAgent")
+logger: logging.Logger = logging.getLogger("ADK.SynthesisAgent")
 
 
 class SynthesisAgent(OpenRouterADKAdapter):
@@ -60,13 +62,14 @@ class SynthesisAgent(OpenRouterADKAdapter):
         user_input: str, 
         graph_context: dict[str, Any], 
         risk_context: dict[str, Any], 
-        history: list[dict[str, Any]]
+        history: list[dict[str, Any]],
+        ctx: Context | None = None
     ) -> dict[str, Any]:
         """
         Gathers structural inputs from all independent layers, compiles a localized 
         long-context template prompt, and calls the primary 550B inference model engine.
         """
-        logger.info(f"[{self.AGENT_NAME}] Initiating context consolidation and final response generation loops.")
+        logger.info(msg=f"[{self.AGENT_NAME}] Initiating context consolidation and final response generation loops.")
         
         # Build out a long-context template prompt maximizing the 550B model's reasoning capabilities
         comprehensive_prompt = (
@@ -84,8 +87,10 @@ class SynthesisAgent(OpenRouterADKAdapter):
         )
 
         try:
-            adk_output = self.run(user_prompt=comprehensive_prompt)
-            final_text = adk_output.text
+            if ctx is None:
+                raise ValueError("An ADK Context is required to run synthesis.")
+            adk_output = self.run(ctx=ctx, node_input={"prompt": comprehensive_prompt})
+            final_text = adk_output
             
             return {
                 "content": final_text,
@@ -96,7 +101,7 @@ class SynthesisAgent(OpenRouterADKAdapter):
             }
 
         except Exception as e:
-            logger.exception(f"[{self.AGENT_NAME}] Error during executive synthesis processing run: {e}", exc_info=True)
+            logger.exception(msg=f"[{self.AGENT_NAME}] Error during executive synthesis processing run: {e}")
             fallback_text = (
                 f"### System Alert Notification\n"
                 f"The high-parameter reasoning engine is temporarily unavailable. Data has been consolidated programmatically.\n\n"
@@ -127,8 +132,8 @@ global_registry.register_agent(
     factory_or_instance=synthesis_agent_instance,
     is_singleton=True,
     version=SynthesisAgent.AGENT_VERSION,
-    metadata={
+    metadata=[{
         "type": SynthesisAgent.AGENT_TYPE, 
         "domain": SynthesisAgent.AGENT_DOMAIN
-    }
+    }]
 )

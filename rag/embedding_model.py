@@ -35,9 +35,10 @@ Responsibilities:
     - FIFO query and node embedding caching.
 """
 
-import logging
 import hashlib
-from typing import List, Union, Dict, Any, Tuple, Optional
+import logging
+from typing import Any, Union
+
 import httpx
 
 logger = logging.getLogger("GraphRAG.EmbeddingModel")
@@ -58,14 +59,14 @@ class EmbeddingEngine:
         self.normalize = normalize
         
         # Simple high-throughput in-memory LRU-equivalent cache structure
-        self._cache: Dict[str, List[float]] = {}
+        self._cache: dict[str, list[float]] = {}
         self.cache_size = cache_size
 
     def _compute_hash(self, text: str) -> str:
         """Computes a deterministic cache key for text values."""
         return hashlib.blake2b(text.encode("utf-8"), digest_size=16).hexdigest()
 
-    def _normalize_vector(self, vector: List[float]) -> List[float]:
+    def _normalize_vector(self, vector: list[float]) -> list[float]:
         """Normalizes a vector to unit length (L2 norm) for direct Cosine similarity matching."""
         squared_sum = sum(val ** 2 for val in vector)
         if squared_sum == 0:
@@ -73,14 +74,14 @@ class EmbeddingEngine:
         norm = squared_sum ** 0.5
         return [val / norm for val in vector]
 
-    async def get_embeddings(self, texts: Union[str, List[str]]) -> List[List[float]]:
+    async def get_embeddings(self, texts: Union[str | list]) -> list[list[float]]:
         """Generates embedding representations for raw text queries or documents."""
         if isinstance(texts, str):
             texts = [texts]
 
-        results: List[Optional[List[float]]] = [None] * len(texts)
-        uncached_indices: List[int] = []
-        uncached_texts: List[str] = []
+        results: list[list[float]] | list[None] = [None] * len(texts)
+        uncached_indices: list[int] = []
+        uncached_texts: list[str] = []
 
         # Step 1: Check memory cache surfaces
         for idx, text in enumerate(texts):

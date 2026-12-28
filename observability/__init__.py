@@ -59,8 +59,8 @@ monitoring and continuous optimization of multi-agent systems.
 """
 
 import logging
-from typing import Optional, Any
-from pydantic import BaseModel, Field
+
+from pydantic import BaseModel
 
 # 1. Setup Package-Level Production Logging Interface
 logger = logging.getLogger("GraphRAG.Observability")
@@ -95,29 +95,27 @@ obs_config = ObservabilityConfig()
 # Pre-populate export interfaces cleanly matching the visual disk tree layout
 try:
     from .langfuse_tracer import LangfuseTracer
-    from .traces import ActiveTelemetryTracer
     from .metrics import PerformanceMetricsCollector
+    from .traces import ActiveTelemetryTracer
     from .validators import OutputSchemaValidator
     
 except ImportError as err:
     logger.warning(
         f"Observability Submodule Initialization Warning: Some modular elements could not "
-        f"be completely pre-loaded from root directory spaces: {str(err)}. "
+        f"be completely pre-loaded from root directory spaces: {err!s}. "
         f"Verify implementation filenames ('langfuse_tracer.py', 'traces.py', 'metrics.py', 'validators.py')."
     )
 
 
 # Package-level Export Interface Matrix
-__all__ = [
-    # Metadata & Base Engine Configs
-    "__version__",
-    "__backend__",
-    "obs_config",
-    "logger",
-    
-    # Exposed Telemetry & Auditing Classes
-    "LangfuseTracer",
+__all__: list[str] = [
     "ActiveTelemetryTracer",
-    "PerformanceMetricsCollector",
+    "LangfuseTracer",
     "OutputSchemaValidator",
+    "PerformanceMetricsCollector",
+    # Metadata, base engine configs, and exposed telemetry classes
+    "__backend__",
+    "__version__",
+    "logger",
+    "obs_config",
 ]

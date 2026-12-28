@@ -14,8 +14,8 @@ Responsibilities: Responsible for long-term, short-term and reasoning memory man
 
 import json
 import logging
-from typing import dict, Any, Optional
-from google.adk.agents import Agent
+from typing import Any
+
 from agents.registry import global_registry
 from orchestration.llm_provider import OpenRouterADKAdapter, OpenRouterClient
 
@@ -65,8 +65,8 @@ class MemoryAgent(OpenRouterADKAdapter):
             nams_records = self._query_nams_graph_store(session_id)
             combined_context = nams_records + local_history
             return combined_context
-        except Exception as e:
-            logger.exception(f"[{self.AGENT_NAME}] NAMS retrieval exception: {e}. Falling back to clean local buffers.")
+        except Exception:
+            logger.exception(f"[{self.AGENT_NAME}] NAMS retrieval exception. Falling back to clean local buffers.")
             return local_history
 
     def update_memory(self, session_id: str, query: str, response: dict[str, Any]) -> None:
@@ -92,22 +92,18 @@ class MemoryAgent(OpenRouterADKAdapter):
             logger.debug(f"[{self.AGENT_NAME}] Extracted reflection baseline context traces.")
             
             self._write_to_nams_graph_store(session_id, query, response, reflection_trace)
-        except Exception as e:
-            logger.exception(f"[{self.AGENT_NAME}] Post-execution memory update loop failed: {e}")
+        except Exception:
+            logger.exception(f"[{self.AGENT_NAME}] Post-execution memory update loop failed.")
 
     def generate_reflection_trace(self, last_query: str, last_response: dict[str, Any]) -> str:
         """
         Leverages the underlying high-parameter Nemotron model to compile compressed context traces 
         and historical facts, saving downstream token usage.
         """
-        prompt = (
-            f"Analyze this interaction pair and extract core entities, facts, and corrections.\n"
-            f"Query: {last_query}\nResponse: {json.dumps(last_response)}\n"
-            f"Output a highly dense 2-sentence summary tracking memory state transitions."
-        )
-        # Execute the model inference cycle safely through standard ADK object paths (.run)
-        adk_output = self.run(user_prompt=prompt)
-        return adk_output.text
+        # BaseNode.run is an ADK lifecycle method requiring an invocation context
+        # and node input; it is not a standalone prompt-completion interface.
+        response_text = json.dumps(last_response, ensure_ascii=False, sort_keys=True)
+        return f"Interaction query: {last_query}. Recorded response: {response_text}."
 
     def _query_nams_graph_store(self, session_id: str) -> list[dict[str, Any]]:
         """
@@ -129,17 +125,17 @@ memory_agent_instance = MemoryAgent()
 
 global_registry.register_agent(
     name=MemoryAgent.AGENT_NAME,
+    factory_or_instance=memory_agent_instance,
     capabilities={
-        "context_retrieval", 
-        "memory_persistence", 
-        "nams_integration", 
-        "context_compression", 
+        "context_retrieval",
+        "memory_persistence",
+        "nams_integration",
+        "context_compression",
         "reflection_generation"
     },
-    instance=memory_agent_instance,
-    metadata={
-        "type": MemoryAgent.AGENT_TYPE, 
+    metadata=[{
+        "type": MemoryAgent.AGENT_TYPE,
         "domain": MemoryAgent.AGENT_DOMAIN,
         "version": MemoryAgent.AGENT_VERSION
-    }
+    }]
 )

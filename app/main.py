@@ -40,32 +40,51 @@ Responsibilities
 import asyncio
 import logging
 import signal
-import sys
-from typing import dict, list, Optional
+from typing import cast
 
 from config.settings import settings
-from config import app_state
-from observability.langfuse_tracer import LangfuseTracer
-from rag.semantic_context_store import SemanticContextStore
-from nams_memory.nams_client import NAMSClient
 from nams_memory.memory_manager import NAMSMemoryManager
+from nams_memory.nams_client import NAMSClient
+from observability.langfuse_tracer import LangfuseTracer
 from rag.context_engineering_pipeline import ContextEngineeringPipeline
+from rag.semantic_context_store import SemanticContextStore
 
 logger = logging.getLogger("GraphRAG.App.Main")
 LOG_SEPARATOR = "========================================================="
+
+
+class ApplicationState:
+    """Stores initialized services and prepares application-wide resources."""
+
+    def __init__(self) -> None:
+        self.services: dict[str, object] = {}
+
+    def prepare_startup_resources(self) -> None:
+        logging.basicConfig(level=logging.INFO)
+        self.services.clear()
+
+    def inject_dependency(self, name: str, service: object) -> None:
+        self.services[name] = service
+
+    def get_service(self, name: str) -> object:
+        return self.services[name]
+
+
+app_state = ApplicationState()
+
 
 class PlatformLifecycleManager:
     def __init__(self):
         """Initializes state tracking wrappers for cross-platform components."""
         self.shutdown_triggered = False
-        self._loop: Optional[asyncio.AbstractEventLoop] = None
+        self._loop: asyncio.AbstractEventLoop | None
 
     async def bootstrap_runtime(self) -> None:
         """Executes the complete 12-step asymmetrical structural initialization sequence."""
         self._loop = asyncio.get_running_loop()
         self._register_signal_handlers()
 
-        logger.info(LOG_SEPARATOR)                #type: ignore
+        logger.info(LOG_SEPARATOR)                
         logger.info("   Starting Multi-Agent GraphRAG Platform Core Engine   ")
         logger.info(LOG_SEPARATOR)
 
@@ -123,17 +142,25 @@ class PlatformLifecycleManager:
             while not self.shutdown_triggered:
                 await asyncio.sleep(1.0)
 
-        except Exception() as startup_err:
+        except asyncio.CancelledError:
+            logger.critical("FATAL: Application bootstrap was cancelled during startup.")
+            await self.shutdown_lifecycle()
+            raise
+        except (OSError, RuntimeError, ValueError) as startup_err:
             logger.critical(f"FATAL: Application bootstrap failed during sequence execution: {startup_err}")
             await self.shutdown_lifecycle()
-            sys.exit(1)
+            raise
 
     def _register_signal_handlers(self) -> None:
         """Hooks low-level OS interrupt signal intercept pathways cleanly."""
+        loop = self._loop
+        if loop is None:
+            raise RuntimeError("The application event loop must be initialized before registering signals")
+
         for sig in (signal.SIGINT, signal.SIGTERM):
             try:
-                self._loop.add_signal_handler(
-                    sig, 
+                loop.add_signal_handler(
+                    sig,
                     lambda s=sig: asyncio.create_task(self._handle_shutdown_signal(s))
                 )
             except NotImplementedError:
@@ -156,16 +183,18 @@ class PlatformLifecycleManager:
         if "nams_client" in app_state.services:
             try:
                 logger.info("[SHUTDOWN] Flushing Neo4j driver pools and httpx transport sessions...")
-                await app_state.get_service("nams_client").close_connections()
-            except Exception() as e:
-                logger.exception(f"Error terminating graph connection driver pools: {e}")
+                nams_client = cast(NAMSClient, app_state.get_service("nams_client"))
+                await nams_client.close_connections()
+            except Exception:
+                logger.exception(msg="Error terminating graph connection driver pools")
 
         if "tracer" in app_state.services:
             try:
-                logger.info("[SHUTDOWN] Flushing outstanding Langfuse telemetry event tracks...")
-                app_state.get_service("tracer").flush_tracer()
-            except Exception() as e:
-                logger.exception(f"Error executing telemetry pipeline buffer flush: {e}")
+                logger.info(msg="[SHUTDOWN] Flushing outstanding Langfuse telemetry event tracks...")
+                tracer = cast(LangfuseTracer, app_state.get_service("tracer"))
+                tracer.flush_tracer()
+            except Exception:
+                logger.exception(msg="Error executing telemetry pipeline buffer flush")
 
         if "vector_store" in app_state.services:
             logger.info("[SHUTDOWN] Closing active pyMilvus client cluster linkages...")

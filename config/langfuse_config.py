@@ -1,9 +1,10 @@
-from langfuse import LangFuse
+from langfuse import Langfuse
+
 from config.settings import settings
 
-langfuse = LangFuse(
-    public_key = settings.LANGFUSE.PUBLIC_KEY,
-    secret_key = settings.LANGFUSE.SECRET_KEY,
+langfuse = Langfuse(
+    public_key = settings.LANGFUSE_PUBLIC_KEY,
+    secret_key = settings.LANGFUSE_SECRET_KEY,
     host = settings.LANGFUSE_HOST,
     base_url = settings.LANGFUSE_BASE_URL
 )

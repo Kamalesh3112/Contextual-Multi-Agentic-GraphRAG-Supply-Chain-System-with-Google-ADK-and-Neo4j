@@ -17,7 +17,7 @@ class GraphLoader:
             c.name = $name
         """
 
-        self.neo4j.execute_query(query, company)
+        self.neo4j.execute_read(query, company)
 
 
     def load_country(self, country: dict):
@@ -29,7 +29,7 @@ class GraphLoader:
             c.name = $name
         """
 
-        self.neo4j.execute_query(query, country)
+        self.neo4j.execute_read(query, country)
 
 
     def load_risk(self, risk: dict):
@@ -43,7 +43,7 @@ class GraphLoader:
             r.description = $description
         """
 
-        self.neo4j.execute_query(query, risk)
+        self.neo4j.execute_read(query, risk)
 
 
     def load_company_country_relationship(
@@ -60,7 +60,7 @@ class GraphLoader:
         MERGE (company)-[:LOCATED_IN]->(country)
         """
 
-        self.neo4j.execute_query(
+        self.neo4j.execute_read(
             query,
             {
                 "company_id": company_id,
@@ -83,7 +83,7 @@ class GraphLoader:
         MERGE (country)-[:HAS_RISK]->(risk)
         """
 
-        self.neo4j.execute_query(
+        self.neo4j.execute_read(
             query,
             {
                 "country_code": country_code,
@@ -106,7 +106,7 @@ class GraphLoader:
         MERGE (supplier)-[:SUPPLIES]->(company)
         """
 
-        self.neo4j.execute_query(
+        self.neo4j.execute_read(
             query,
             {
                 "supplier_id": supplier_id,

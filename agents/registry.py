@@ -23,8 +23,10 @@ Purpose:
 
 import logging
 import threading
+from collections.abc import Callable
 from enum import Enum
-from typing import Any, Callable, Dict, List, Optional, Set, Union
+from typing import Any
+
 from google.adk.agents import Agent  # Core Google ADK structural type abstraction
 
 # Setup production logging
@@ -53,10 +55,10 @@ class ADKAgentRegistry:
         self,
         name: str,
         capabilities: set[str],
-        factory_or_instance: Union[Agent, Callable[..., Agent]],
+        factory_or_instance: Agent | Callable[..., Agent],
         is_singleton: bool = True,
         version: str = "1.0.0",
-        metadata: Optional[dict[str, Any]] = None
+        metadata: list[dict[str, Any]] | None = None
     ) -> None:
         """
         Registers an entity into the centralized catalog.
@@ -98,7 +100,7 @@ class ADKAgentRegistry:
             logger.info(f"Purged and unregistered agent component allocation: '{name}'")
             return True
 
-    def get_or_create_instance(self, name: str, *args: Any, **kwargs: Any) -> Optional[Agent]:
+    def get_or_create_instance(self, name: str, *args: Any, **kwargs: Any) -> Agent | None:
         """
         Retrieves or initializes a runtime Agent instance.
         Resolves singletons instantly or invokes factories dynamically with passed parameters.
@@ -106,11 +108,11 @@ class ADKAgentRegistry:
         with self._lock:
             blueprint = self._blueprints.get(name)
             if not blueprint:
-                logger.error(f"Cannot resolve instance. '{name}' is not logged in blueprints.")
+                logger.error(msg=f"Cannot resolve instance. '{name}' is not logged in blueprints.")
                 return None
 
             if blueprint["status"] == RegistryAgentStatus.UNHEALTHY:
-                logger.warning(f"Returning instantiation reference for unhealthy node context: '{name}'")
+                logger.warning(msg=f"Returning instantiation reference for unhealthy node context: '{name}'")
 
             if blueprint["is_singleton"]:
                 return self._instances.get(name)
@@ -123,11 +125,11 @@ class ADKAgentRegistry:
                     if not isinstance(new_agent, Agent):
                         raise TypeError("Factory generation output must adhere to google.adk.agents.Agent specification.")
                     return new_agent
-            except Exception() as e:
-                logger.exception(f"Factory failure while executing code generation initialization for '{name}': {e}")
+            except Exception as e:
+                logger.exception(msg=f"Factory failure while executing code generation initialization for '{name}': {e}")
                 return None
 
-    def discover_by_name(self, name: str) -> Optional[dict[str, Any]]:
+    def discover_by_name(self, name: str) -> dict[str, Any] | None:
         """Returns metadata description map matches directly using structural identity indexes."""
         with self._lock:
             blueprint = self._blueprints.get(name)
@@ -138,7 +140,7 @@ class ADKAgentRegistry:
     def discover_by_capability(self, required_capability: str) -> list[dict[str, Any]]:
         """Scans active records for matching capabilities or exposed task tools."""
         with self._lock:
-            matched_set = []
+            matched_set: list[dict[str, Any]] = []
             for bp in self._blueprints.values():
                 if required_capability in bp["capabilities"] and bp["status"] != RegistryAgentStatus.UNHEALTHY:
                     matched_set.append(self._extract_metadata_summary(bp))
@@ -162,7 +164,7 @@ class ADKAgentRegistry:
             
             # 1. Structural evaluation check
             if blueprint["is_singleton"]:
-                inst = self._instances.get(name)
+                inst= self._instances.get(name)
                 if not inst or not isinstance(inst, Agent):
                     errors.append("Cached structural Singleton instance is corrupted or empty.")
             else:

@@ -52,8 +52,8 @@ risk intelligence utilizing structural analysis and deep model reasoning.
 
 import json
 import logging
-from typing import Dict, Any, List, Optional
-from google.adk.agents import Agent
+from typing import Any
+
 from agents.registry import global_registry
 from orchestration.llm_provider import OpenRouterADKAdapter, OpenRouterClient
 
@@ -127,14 +127,35 @@ class RiskAgent(OpenRouterADKAdapter):
         )
         
         try:
-            # Execute inference loop through standard ADK object paths (.run)
-            adk_output = self.run(user_prompt=reasoning_prompt)
-            cleaned_text = adk_output.text.strip()
-            import string as str
-            if cleaned_text.startswith("```json"):
-                cleaned_text = str.removeprefix(cleaned_text, "```json")
-            if cleaned_text.endswith("```"):
-                cleaned_text = str.removeprefix(cleaned_text, "'''")
+            # OpenRouterClient implementations expose different response method names.
+            response_method = next(
+                (
+                    method
+                    for method_name in (
+                        "get_completion",
+                        "completion",
+                        "chat_completion",
+                        "chat",
+                        "generate_response",
+                        "generate_content",
+                        "invoke",
+                        "generate",
+                    )
+                    if callable(method := getattr(self.runner, method_name, None))
+                ),
+                None,
+            )
+            if response_method is None:
+                raise AttributeError(
+                    "OpenRouterClient has no supported response method"
+                )
+            adk_output = response_method(reasoning_prompt)
+            cleaned_text = (
+                adk_output.text.strip()
+                if hasattr(adk_output, "text")
+                else str(adk_output).strip()
+            )
+            cleaned_text = cleaned_text.removeprefix("```json").removesuffix("```").strip()
                 
             parsed_analysis: dict[str, Any] = json.loads(cleaned_text.strip())
             
@@ -145,7 +166,7 @@ class RiskAgent(OpenRouterADKAdapter):
             
             return parsed_analysis
 
-        except Exception() as e:
+        except Exception as e:
             logger.exception(f"[{self.AGENT_NAME}] Advanced reasoning exception: {e}. Falling back to clean deterministic parameters.")
             # Fail-safe operational compliance packet returned if api layer times out or drops frames
             return {
@@ -169,10 +190,10 @@ global_registry.register_agent(
         "compliance", 
         "cascading_failure_evaluation"
     },
-    instance=risk_agent_instance,
-    metadata={
+    factory_or_instance=risk_agent_instance,
+    metadata=[{
         "type": RiskAgent.AGENT_TYPE, 
         "domain": RiskAgent.AGENT_DOMAIN,
         "version": RiskAgent.AGENT_VERSION
-    }
+    }]
 )

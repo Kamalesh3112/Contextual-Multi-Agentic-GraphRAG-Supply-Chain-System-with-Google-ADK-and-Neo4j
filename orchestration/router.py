@@ -9,11 +9,12 @@ the user's intent, execution requirements and planning results.
 """
 
 import logging
-from typing import Dict, Any, Optional
-from orchestration.planner import ExecutionPlanner
-from orchestration.scheduler import AgentScheduler
-from orchestration.runtime import ExecutionContext, StateManager, ContextMerger
+from typing import Any, Dict
+
 from agents.registry import global_registry
+from orchestration.planner import ExecutionPlanner
+from orchestration.runtime import ContextMerger, ExecutionContext, StateManager
+from orchestration.scheduler import AgentScheduler
 
 logger = logging.getLogger("ADK.Orchestration.Router")
 
@@ -27,7 +28,7 @@ class OrchestrationRouter:
         self.planner = ExecutionPlanner()
         self.scheduler = AgentScheduler()
 
-    def route_and_execute(self, user_query: str, session_id: str, media_assets: Optional[list] = None) -> Dict[str, Any]:
+    def route_and_execute(self, user_query: str, session_id: str, media_assets: list | None = None) -> dict[str, Any]:
         logger.info(f"[OrchestrationRouter] Incoming transaction routing interception request for user payload session: {session_id}")
         
         # 1. Instantiate stateful tracking contexts

@@ -17,6 +17,7 @@ Responsibilities:
 • Compress retrieval context.
 • Prepare LLM-ready context.
 """
+from pythonwin.pywin.Demos.dlgtest import d
 
 """Context Engineering Foundation for GraphRAG workflows and orchestration.
 
@@ -35,12 +36,13 @@ Responsibilities:
 """
 
 import logging
-from typing import Dict, List, Any, Set, Optional
-from .embedding_model import EmbeddingEngine
-from .semantic_context_store import SemanticContextStore
-from .context_retreiver import ContextRetriever
+from typing import Any
+
 from .context_fusion import ContextFusionEngine
 from .context_optimizer import ContextOptimizer
+from .context_retreiver import ContextRetriever
+from .embedding_model import EmbeddingEngine
+from .semantic_context_store import SemanticContextStore
 
 logger = logging.getLogger("GraphRAG.ContextEngineeringPipeline")
 
@@ -84,10 +86,10 @@ class ContextEngineeringPipeline:
             api_key=self.settings.OPENROUTER_API_KEY
         )
 
-    def _deduplicate_knowledge_sources(self, raw_packet: Dict[str, List[Any]]) -> Dict[str, List[Any]]:
+    def _deduplicate_knowledge_sources(self, raw_packet: dict[str, list[Any]]) -> dict[str, list[Any]]:
         """Removes overlapping or exact duplicate entity matches across disparate data streams."""
-        seen_semantic_ids: Set[str] = set()
-        unique_semantic: List[Dict[str, Any]] = []
+        seen_semantic_ids: set[str] = set()
+        unique_semantic: list[dict[str, Any]] = []
         
         # Deduplicate semantic unstructured nodes
         for item in raw_packet.get("semantic", []):
@@ -97,8 +99,8 @@ class ContextEngineeringPipeline:
                 unique_semantic.append(item)
                 
         # Deduplicate Graph Topology Edges
-        seen_edges: Set[str] = set()
-        unique_graph: List[Dict[str, Any]] = []
+        seen_edges: set[str] = set()
+        unique_graph: list[dict[str, Any]] = []
         for rel in raw_packet.get("graph", []):
             edge_key = f"{rel.get('source')}-{rel.get('relationship')}-{rel.get('target')}"
             if edge_key not in seen_edges:
@@ -106,8 +108,8 @@ class ContextEngineeringPipeline:
                 unique_graph.append(rel)
                 
         # Deduplicate Memory streams
-        seen_memories: Set[str] = set()
-        unique_memory: List[Any] = []
+        seen_memories: set[str] = set()
+        unique_memory: list[Any] = []
         for mem in raw_packet.get("memory", []):
             mem_text = str(mem) if not isinstance(mem, dict) else str(mem.get("text", ""))
             if mem_text not in seen_memories:
@@ -120,7 +122,7 @@ class ContextEngineeringPipeline:
             "memory": unique_memory
         }
 
-    def _inject_ontology_enrichment(self, graph_context: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    def _inject_ontology_enrichment(self, graph_context: list[dict[str, Any]]) -> list[dict[str, Any]]:
         """Enriches raw graph edges with structural schema definitions and conceptual descriptions.
         
         Injecting the domain ontology empowers the downstream LLM agent to accurately reason across
@@ -162,7 +164,7 @@ class ContextEngineeringPipeline:
             
         return "\n".join(compressed_lines)
 
-    async def execute_pipeline(self, user_query: str, session_id: str) -> Dict[str, Any]:
+    async def execute_pipeline(self, user_query: str, session_id: str) -> dict[str, Any]:
         """Runs the context building execution workflow to construct an LLM-ready context layer.
         
         Args:
@@ -175,7 +177,7 @@ class ContextEngineeringPipeline:
         logger.info(f"Ingesting user query for GraphRAG context architecture building: '{user_query}'")
         
         # Step 1: Resolve vectors from the embedding model layer
-        query_vectors = await self.embedding_engine.get_embeddings(user_query)
+        query_vectors = await self.embedding_engine.get_embeddings(texts=[user_query])
         target_vector = query_vectors[0] if query_vectors else [0.0] * 1024
         
         # Step 2: Retrieve multi-source knowledge vectors and subgraphs in parallel
@@ -186,7 +188,7 @@ class ContextEngineeringPipeline:
         )
         
         # Step 3: Remove duplicate items crossing pipeline boundaries
-        deduplicated_packet = self._deduplicate_knowledge_sources(raw_retrieved_packet)
+        deduplicated_packet: dict[str, list] = self._deduplicate_knowledge_sources(raw_packet=raw_retrieved_packet)
         
         # Step 4: Inject ontology definition rules into graph arrays
         deduplicated_packet["graph"] = self._inject_ontology_enrichment(deduplicated_packet["graph"])
@@ -212,7 +214,7 @@ class ContextEngineeringPipeline:
         )
         
         # Step 8: Fire generation payload via OpenRouter with robust fallback orchestration
-        final_answer = await self.optimizer.call_llm_with_fallback(
+        final_answer: str = await self.optimizer.call_llm_with_fallback(
             system_prompt=system_instructions,
             user_content=user_payload
         )

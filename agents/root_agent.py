@@ -15,14 +15,15 @@ Responsibilities: Primary Orchestrator of the Multi-Agent GraphRAG Platform.
 """
 
 import logging
-from typing import Dict, Any, Optional
+from typing import Any
+
+from google.adk.agents import LlmAgent
 
 # Enforce strict layout paths based on our internal workspace directory structure
 from agents.registry import global_registry
-from orchestration.llm_provider import OpenRouterADKAdapter
 from orchestration.router import orchestration_router
 
-logger = logging.getLogger("ADK.RootAgent")
+logger: logging.Logger = logging.getLogger(name="ADK.RootAgent")
 
 
 class RootAgent:
@@ -37,45 +38,48 @@ class RootAgent:
     AGENT_DOMAIN = "workflow"
 
     def __init__(self) -> None:
-        # Wrap the core ADK agent structure used to trace orchestration boundaries
-        self._adk_agent = OpenRouterADKAdapter(
-            name=self.AGENT_NAME, 
-            instruction="You are the system ingress supervisor. Intercept requests and track execution topologies."
+        # The registry requires an ADK LlmAgent, not the OpenRouter client.
+        self._adk_agent = LlmAgent(
+            name=self.AGENT_NAME,
+            model="gemini-2.0-flash",
+            instruction="Coordinate user requests through the multi-agent orchestration router.",
         )
 
-    def execute(self, user_input: str, session_id: str, media_files: Optional[list] = None) -> dict[str, Any]:
+    def execute(self, user_input: str, session_id: str, media_files: list | None) -> dict[str, Any]:
         """
         Primary system ingress interface. delegates incoming context tokens 
         directly through the centralized dynamic task routing DAG manager engine.
         """
-        logger.info(f"[{self.AGENT_NAME}] Ingress interception completed. Processing transaction framework for session: {session_id}")
+        logger.info(msg=f"[{self.AGENT_NAME}] Ingress interception completed. Processing transaction framework for session: {session_id}")
         
         try:
-            router_output = orchestration_router.route_and_execute(
+            router_output: dict[str, Any] = orchestration_router.route_and_execute(
                 user_query=user_input,
                 session_id=session_id,
                 media_assets=media_files
             )
             
             # Unpack payload structures from internal pipeline loops
-            final_payload = router_output.get("payload", {})
+            final_payload: dict[str, Any] = router_output.get("payload", {})
             
             # Post-Execution: Update persistent trace context via MemoryAgent if completion reports success
             if router_output.get("status") == "COMPLETED":
-                memory_agent = global_registry.get_or_create_instance("MemoryAgent")
+                memory_agent: LlmAgent | None = global_registry.get_or_create_instance("MemoryAgent")
                 if memory_agent:
-                    memory_agent.update_memory(session_id, user_input, final_payload)
+                    update_memory: Any | None = getattr(memory_agent, "update_memory", None)
+                    if callable(update_memory):
+                        update_memory(session_id, user_input, final_payload)
             
             return final_payload
             
         except Exception as e:
-            logger.critical(f"[{self.AGENT_NAME}] Gateway layer execution panic: {e}", exc_info=True)
+            logger.critical(msg=f"[{self.AGENT_NAME}] Gateway layer execution panic: {e}", exc_info=True)
             return {
                 "content": "### System Process Failure\nA critical exception blocked compilation inside the platform orchestration routing layer.",
                 "citations": [],
                 "risk_level": "UNKNOWN",
                 "synthesis_status": "FATAL_ORCHESTRATION_ERROR",
-                "error_details": str(e)
+                "error_details": str(object=e)
             }
 
 
@@ -87,8 +91,8 @@ global_registry.register_agent(
     factory_or_instance=root_agent_instance._adk_agent,  # Pass the core Agent instance to satisfy type-check criteria
     is_singleton=True,
     version=RootAgent.AGENT_VERSION,
-    metadata={
+    metadata=[{
         "type": RootAgent.AGENT_TYPE,
         "domain": RootAgent.AGENT_DOMAIN
-    }
+    }]
 )

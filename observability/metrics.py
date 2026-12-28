@@ -16,10 +16,10 @@ Responsibilities:
     - Record performance baselines for individual multi-agent scripts.
 """
 
-import time
+import datetime
 import logging
-from typing import Dict, List, Any, Optional
 from threading import Lock
+from typing import Any
 
 logger = logging.getLogger("GraphRAG.Observability.Metrics")
 
@@ -30,18 +30,18 @@ class PerformanceMetricsCollector:
         self._lock: Lock = Lock()
         
         # Financial pricing tiers matching current OpenRouter standard baselines (Cost per 1M tokens)
-        self._cost_profiles: Dict[str, Dict[str, float]] = {
+        self._cost_profiles: dict[str, dict[str, float]] = {
             "nvidia/nemotron-3-ultra-550b-a55b:free": {"input": 0.0, "output": 0.0},
             "qwen/qwen3-7-plus": {"input": 0.20, "output": 0.60},
             "default": {"input": 0.15, "output": 0.50}
         }
         
         # Core Platform Aggregations
-        self._execution_counts: Dict[str, int] = {}
-        self._latencies: Dict[str, List[float]] = {}
-        self._token_counters: Dict[str, int] = {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}
+        self._execution_counts: dict[str, int] = {}
+        self._latencies: dict[str, list[float]] = {}
+        self._token_counters: dict[str, int] = {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}
         self._cumulative_cost: float = 0.0
-        self._quality_scores: Dict[str, List[float]] = {"retrieval_precision": [], "graph_connectivity_ratio": []}
+        self._quality_scores: dict[str, list[float]] = {"retrieval_precision": [], "graph_connectivity_ratio": []}
 
     def record_execution(self, component_name: str, execution_time: float) -> None:
         """Increments invocation counts and appends precise processing times."""
@@ -53,7 +53,7 @@ class PerformanceMetricsCollector:
             
         logger.debug(f"Metrics Logged: Component '{component_name}' completed in {execution_time:.4f}s.")
 
-    def track_token_consumption(self, model_name: str, prompt_tokens: int, completion_tokens: int) -> float:
+    def track_token_consumption(self, model_name: str, prompt_tokens: int, completion_tokens: int, time: datetime.datetime) -> float:
         """Calculates precise API usage footprints and logs cumulative token costs.
         
         Returns:
@@ -61,11 +61,14 @@ class PerformanceMetricsCollector:
         """
         profile = self._cost_profiles.get(model_name, self._cost_profiles["default"])
         turn_cost = (
-            (prompt_tokens / 1_000_000) * profile["input"]
+            (prompt_tokens / 1000000) * profile["input"]
         ) + (
-            (completion_tokens / 1_000_000) * profile["output"]
+            (completion_tokens / 1000000) * profile["output"]
         )
-        
+        total_tokens = prompt_tokens + completion_tokens
+        timestamp = time.timestamp()
+        token_time:str = datetime.datetime.fromtimestamp(timestamp).strftime("UTC")
+
         with self._lock:
             self._token_counters["prompt_tokens"] += prompt_tokens
             self._token_counters["completion_tokens"] += completion_tokens
@@ -73,7 +76,7 @@ class PerformanceMetricsCollector:
             self._cumulative_cost += turn_cost
             
         logger.info(
-            f"Token Update [{model_name}]: +{prompt_tokens + completion_tokens} tokens. "
+            f"Token Update [{model_name}]: +{total_tokens} tokens + token_time={token_time} "
             f"Current Cumulative Cost: ${self._cumulative_cost:.6f}"
         )
         return round(turn_cost, 6)
@@ -92,7 +95,7 @@ class PerformanceMetricsCollector:
                 return 0.0
             return round(sum(durations) / len(durations), 4)
 
-    def generate_diagnostics_snapshot(self) -> Dict[str, Any]:
+    def generate_diagnostics_snapshot(self) -> dict[str, Any]:
         """Compiles analytical platform metrics into a structured summary report payload."""
         with self._lock:
             averages = {comp: round(sum(t) / len(t), 4) for comp, t in self._latencies.items() if t}

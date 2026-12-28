@@ -19,11 +19,11 @@ Responsibilities
 • Initialize startup resources.
 """
 
-import os
 import logging
-from typing import Dict, Any, Optional
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from typing import Any
+
 from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Setup Core Root Logging Configuration
 logging.basicConfig(
@@ -39,28 +39,28 @@ class Settings(BaseSettings):
     # Neo4j Graph Cluster Settings
     NEO4J_URI: str = "neo4j+s://bcb09060.databases.neo4j.io"
     NEO4J_USER: str = "neo4j"
-    NEO4J_PASSWORD: Optional[str] = None
+    NEO4J_PASSWORD: str | None = None
 
     # Analytical Observability (Langfuse Engine)
-    LANGFUSE_SECRET_KEY: Optional[str] = None
-    LANGFUSE_PUBLIC_KEY: Optional[str] = None
+    LANGFUSE_SECRET_KEY: str | None = None
+    LANGFUSE_PUBLIC_KEY: str | None = None
     LANGFUSE_BASE_URL: str = "https://langfuse.com"
     LANGFUSE_HOST: str = "http://localhost:3000"
 
     # Fast Volatile Cache Layer (Redis Connection Pool)
     REDIS_HOST: str = "localhost"
     REDIS_PORT: int = 6379
-    REDIS_PASSWORD: Optional[str] = "your_password_here"
+    REDIS_PASSWORD: str | None = "your_password_here"
     REDIS_SSL: bool = False
-    REDIS_CERT: Optional[str] = "/path/to/client.crt"
-    REDIS_KEY: Optional[str] = "/path/to/client.key"
-    REDIS_CA: Optional[str] = "/path/to/ca_bundle.crt"
+    REDIS_CERT: str | None = "/path/to/client.crt"
+    REDIS_KEY: str | None = "/path/to/client.key"
+    REDIS_CA: str | None = "/path/to/ca_bundle.crt"
 
     # Core LLM Providers & Falling Engines (OpenRouter Interface)
     LLM_PROVIDER: str = "openrouter"
     LLM_MODEL: str = "nvidia/nemotron-3-ultra-550b-a55b:free"
     FALLBACK_MODEL: str = "qwen/qwen3-7-plus"
-    OPENROUTER_API_KEY: Optional[str] = Field(default=None, repr=False)
+    OPENROUTER_API_KEY: str | None = Field(default=None, repr=False)
     OPENROUTER_BASE_URL: str = "https://openrouter.ai"
 
     # Dense Similarity Embedding Vector Base Widths
@@ -70,8 +70,8 @@ class Settings(BaseSettings):
     VECTOR_DB: str = "milvus"
     MILVUS_HOST: str = "localhost"
     MILVUS_PORT: int = 19530
-    MILVUS_USER: Optional[str] = None
-    MILVUS_PASSWORD: Optional[str] = None
+    MILVUS_USER: str | None = None
+    MILVUS_PASSWORD:str | None = None
 
     # Server Core Metadatas (FastMCP Protocol Configuration Matrix)
     MCP_SERVER_NAME: str = "GraphRAG-Agent-Platform"
@@ -88,7 +88,7 @@ class Settings(BaseSettings):
 
     # Cloud Agent Memory Architecture Layer (Neo4j AMSREST Endpoint Platforms)
     NEO4J_AMS_URL: str = "https://neo4jlabs.com"
-    NAMS_MEMORY_API: Optional[str] = Field(default=None, repr=False)
+    NAMS_MEMORY_API: str | None = Field(default=None, repr=False)
 
     # Runtime Execution Environments
     ENVIRONMENT: str = "development"

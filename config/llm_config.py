@@ -1,8 +1,10 @@
-from openai import OpenAI
 import logging
+
+from openai import OpenAI
+
 from config.settings import settings
 
-logger = logging.getlogger(__name__)
+logger = logging.getLogger(__name__)
 
 #Open AI Compatible API for SDK adoption
 client = OpenAI(
@@ -12,7 +14,7 @@ client = OpenAI(
 
 def generate_llm_output(prompt: str) -> str:
     try:
-        responses = client.chat.completions.create(
+        responses= client.chat.completions.create(
             model = settings.LLM_MODEL,
             temperature = 0.2,
             messages = [
@@ -20,14 +22,14 @@ def generate_llm_output(prompt: str) -> str:
             ]
         )
 
-        return responses.choices[0].message.content
+        return responses.choices[0].message.content or "No response generated from the LLM model."
     
-    except Exception() as e:             
+    except Exception:             
         
-        logger.error(
-            f"Primary model failed: {str(e)}"
+        logger.exception(
+            msg="Primary model failed"
         )
-                      # noqa: F401
+                      
         print(
             f"Primary model has failed, let me check the exception or switching into an Fall Back model!"
             f"Switching to {settings.FALLBACK_MODEL}"
@@ -41,4 +43,4 @@ def generate_llm_output(prompt: str) -> str:
             ]
         )
 
-        return response.choices[0].message.content
+        return response.choices[0].message.content or "No response generated from the Fallback LLM model."

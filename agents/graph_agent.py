@@ -13,7 +13,8 @@ Responsibilities: Responsible for graph-based reasoning and knowledge retrieval.
 """
 
 import logging
-from typing import List, Dict, Any
+from typing import Any
+
 from agents.registry import global_registry
 from orchestration.llm_provider import OpenRouterADKAdapter
 
@@ -25,8 +26,12 @@ class GraphAgent:
     AGENT_TYPE = "reasoning"
     AGENT_DOMAIN = "graph_retrieval"
 
-    def __init__(self) -> None:
-        self._adk_agent = OpenRouterADKAdapter(name=self.AGENT_NAME, instruction="Construct subgraphs from specified entity maps.")
+    def __init__(self, runner: Any = None) -> None:
+        self._adk_agent = OpenRouterADKAdapter(
+            name=self.AGENT_NAME,
+            instruction="Construct subgraphs from specified entity maps.",
+            runner=runner,
+        )
 
     def retrieve(self, entities: list[str]) -> dict[str, Any]:
         logger.info(f"[{self.AGENT_NAME}] Running GraphRAG K-hop schema extraction.")
@@ -36,4 +41,4 @@ class GraphAgent:
         }
 
 graph_agent = GraphAgent()
-global_registry.register_agent(GraphAgent.AGENT_NAME, {"graph_retrieval", "subgraph_extraction"}, graph_agent, {"type": GraphAgent.AGENT_TYPE, "domain": GraphAgent.AGENT_DOMAIN})
+global_registry.register_agent(GraphAgent.AGENT_NAME, {"graph_retrieval", "subgraph_extraction"}, graph_agent._adk_agent, True)

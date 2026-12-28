@@ -33,11 +33,13 @@ Responsibilities:
 
 import json
 import logging
-from typing import List, Dict, Any, Optional
+from typing import Any, Optional
+
 import redis
+
 from .nams_client import NAMSClient
 
-logger = logging.getLogger("GraphRAG.NAMSMemory.ConversationMemory")
+logger: logging.Logger = logging.getLogger("GraphRAG.NAMSMemory.ConversationMemory")
 
 
 class ConversationMemoryStore:
@@ -51,7 +53,7 @@ class ConversationMemoryStore:
     def _init_redis(self) -> None:
         """Configures the high-performance Redis cache layer with optional TLS connection parameters."""
         try:
-            redis_kwargs: Dict[str, Any] = {
+            redis_kwargs: dict[str, Any] = {
                 "host": self.settings.REDIS_HOST,
                 "port": self.settings.REDIS_PORT,
                 "password": self.settings.REDIS_PASSWORD,
@@ -71,21 +73,21 @@ class ConversationMemoryStore:
             self.redis_client.ping()
             logger.info("Redis cache pool successfully attached to short-term memory layer.")
         except Exception as e:
-            logger.error(f"Redis memory attachment failure. Operating in fallback graph-only mode: {e}")
+            logger.exception(msg=f"Redis memory attachment failure. Operating in fallback graph-only mode: {e}")
             self.redis_client = None
 
     async def store_conversation_turn(self, session_id: str, user_query: str, agent_response: str) -> None:
         """Atomically caches interaction metrics inside Redis and appends to Neo4j graph topology."""
-        payload = {"user": user_query, "agent": agent_response}
+        payload: dict[str, Any] = {"user": user_query, "agent": agent_response}
         
         # 1. Update Short-Term High-Speed Cache (Redis)
         if self.redis_client:
             try:
                 redis_key = f"session:{session_id}:history"
-                self.redis_client.rpush(redis_key, json.dumps(payload))
-                self.redis_client.expire(redis_key, 86400)  # Standard 24-hour cache lifespan
+                self.redis_client.rpush(name=redis_key, json.dumps(payload)])
+                self.redis_client.expire(name=redis_key, time=86400)  # Standard 24-hour cache lifespan
             except Exception as cache_err:
-                logger.warning(f"Failed to append to Redis short-term cache layer: {cache_err}")
+                logger.exception(msg=f"Failed to append to Redis short-term cache layer: {cache_err}")
 
         # 2. Append to Long-Term Structural Knowledge Graph (Neo4j)
         cypher_query = """
@@ -127,7 +129,7 @@ class ConversationMemoryStore:
                 {"session_id": session_id, "user_query": user_query, "agent_response": agent_response}
             )
 
-    async def retrieve_history(self, session_id: str, window_limit: int = 10) -> List[Dict[str, Any]]:
+    async def retrieve_history(self, session_id: str, window_limit: int = 10) -> list[dict[str, Any]]:
         """Retrieves structured interaction steps back out of volatile caching layers or permanent graph stores."""
         # Step A: Attempt extraction from low-latency Redis
         if self.redis_client:
@@ -137,7 +139,7 @@ class ConversationMemoryStore:
                 if cached_turns:
                     return [json.loads(turn) for turn in cached_turns]
             except Exception as e:
-                logger.warning(f"Short-term lookups failed; querying permanent Neo4j clusters: {e}")
+                logger.exception(msg=f"Short-term lookups failed; querying permanent Neo4j clusters: {e}")
 
         # Step B: Graph structural fallback query
         cypher_query = """
@@ -154,10 +156,10 @@ class ConversationMemoryStore:
             # Reversing the desc timeline sequence back into proper chat dialogue chronology
             return [{"user": r["user"], "agent": r["agent"]} for r in reversed(records)]
         except Exception as graph_err:
-            logger.error(f"Complete breakdown of hybrid interaction storage targets: {graph_err}")
+            logger.exception(msg=f"Complete breakdown of hybrid interaction storage targets: {graph_err}")
             return []
 
-    async def summarize_long_conversations(self, session_id: str, context_blocks: List[Dict[str, Any]]) -> str:
+    async def summarize_long_conversations(self, session_id: str, context_blocks: list[dict[str, Any]]) -> str:
         """Processes historical records through OpenRouter LLM engines to create a summarized memory state."""
         import httpx
         
@@ -188,7 +190,7 @@ class ConversationMemoryStore:
                     await self.nams_client.execute_graph_mutation(update_query, {"session_id": session_id, "summary": summary})
                     return summary
         except Exception as e:
-            logger.error(f"Failed to generate automated session summary layers: {e}")
+            logger.exception(msg=f"Failed to generate automated session summary layers: {e}")
         return "Session summary generation unavailable."
 
     async def compress_historical_context(self, session_id: str) -> None:
@@ -201,9 +203,9 @@ class ConversationMemoryStore:
             if current_len > 30:
                 # Retain only the 10 most recent interactions to keep the context window small
                 self.redis_client.ltrim(redis_key, -10, -1)
-                logger.info(f"Compressed local Redis window buffer for session '{session_id}'.")
+                logger.info(msg=f"Compressed local Redis window buffer for session '{session_id}'.")
         except Exception as e:
-            logger.error(f"Failed to execute cache pruning routine: {e}")
+            logger.exception(msg=f"Failed to execute cache pruning routine: {e}")
 
     async def clear_session(self, session_id: str) -> None:
         """Purges a session key from Redis and detaches relationship pointers within Neo4j."""
@@ -216,4 +218,4 @@ class ConversationMemoryStore:
         DETACH DELETE t, s
         """
         await self.nams_client.execute_graph_mutation(cypher_query, {"session_id": session_id})
-        logger.info(f"Session state arrays for context space '{session_id}' cleared successfully.")
+        logger.info(msg=f"Session state arrays for context space '{session_id}' cleared successfully.")
