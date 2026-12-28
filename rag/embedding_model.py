@@ -19,6 +19,7 @@ Responsibilities
 • Embedding caching.
 • Embedding normalization.
 """
+from Demos.getfilever import d
 
 """Embedding Model Module.
 
@@ -37,7 +38,7 @@ Responsibilities:
 
 import hashlib
 import logging
-from typing import Any, Union
+from typing import Any
 
 import httpx
 
@@ -74,12 +75,12 @@ class EmbeddingEngine:
         norm = squared_sum ** 0.5
         return [val / norm for val in vector]
 
-    async def get_embeddings(self, texts: Union[str | list]) -> list[list[float]]:
+    async def get_embeddings(self, texts: str | list) -> list[list[float]]:
         """Generates embedding representations for raw text queries or documents."""
         if isinstance(texts, str):
             texts = [texts]
 
-        results: list[list[float]] | list[None] = [None] * len(texts)
+        results: list[list[float] | None] = [None] * len(texts)
         uncached_indices: list[int] = []
         uncached_texts: list[str] = []
 
@@ -132,16 +133,16 @@ class EmbeddingEngine:
 
         return [v for v in results if v is not None]
 
-    async def generate_batch_embeddings(self, items: List[str], batch_size: int = 64) -> List[List[float]]:
+    async def generate_batch_embeddings(self, items: list[str], batch_size: int = 64) -> list[list[float]]:
         """Processes massive text payloads using fixed-window chunked streaming."""
-        batched_embeddings: List[List[float]] = []
+        batched_embeddings: list[list[float]] = []
         for i in range(0, len(items), batch_size):
-            chunk = items[i : i + batch_size]
-            embeddings = await self.get_embeddings(chunk)
+            chunk: list[str] = items[i : i + batch_size]
+            embeddings: list[list[float]] = await self.get_embeddings(chunk)
             batched_embeddings.extend(embeddings)
         return batched_embeddings
 
-    async def transform_graph_node(self, label: str, properties: Dict[str, Any]) -> Tuple[List[float], Dict[str, Any]]:
+    async def transform_graph_node(self, label: str, properties: dict[str, Any]) -> tuple[list[float], dict[str, Any]]:
         """Transforms a graph entity node's structural and unstructured fields into a Qdrant-ready payload format.
         
         Args:
@@ -152,13 +153,13 @@ class EmbeddingEngine:
             A tuple containing the dense vector array and a structured Qdrant payload dictionary.
         """
         # Convert explicit properties into a structured data description string for embedding
-        prop_string = ", ".join([f"{k}: {v}" for k, v in properties.items() if isinstance(v, (str, int, float))])
+        prop_string: str = ", ".join([f"{k}: {v}" for k, v in properties.items() if isinstance(v, (str, int, float))])
         serialized_context = f"Node Label: {label} | Properties: {{ {prop_string} }}"
         
-        vector = (await self.get_embeddings([serialized_context]))[0]
+        vector: list[float] = (await self.get_embeddings([serialized_context]))[0]
         
         # Format payload structure to match Qdrant DSL filtering expectations
-        qdrant_payload = {
+        qdrant_payload: dict[str, Any] | str | dict[str, Any] = {
             "entity_type": "node",
             "node_label": label,
             "metadata_fields": properties
@@ -170,8 +171,8 @@ class EmbeddingEngine:
         source_label: str, 
         rel_type: str, 
         target_label: str, 
-        properties: Dict[str, Any]
-    ) -> Tuple[List[float], Dict[str, Any]]:
+        properties: dict[str, Any]
+    ) -> tuple[list[float], dict[str, Any]]:
         """Transforms a directed multi-hop relationship edge into a dense vector embedding."""
         prop_string = ", ".join([f"{k}: {v}" for k, v in properties.items() if isinstance(v, (str, int, float))])
         serialized_context = f"Relationship: ({source_label})-[{rel_type}]->({target_label}) | Metadata: {{ {prop_string} }}"
@@ -187,7 +188,7 @@ class EmbeddingEngine:
         }
         return vector, qdrant_payload
 
-    async def transform_reasoning_trace(self, agent_id: str, plan_step: str, validation_logic: str) -> List[float]:
+    async def transform_reasoning_trace(self, agent_id: str, plan_step: str, validation_logic: str) -> list[float]:
         """Transforms system-generated thoughts and execution steps into a semantic vector."""
         serialized_trace = f"Agent: {agent_id} | Plan: {plan_step} | Proof: {validation_logic}"
         return (await self.get_embeddings([serialized_trace]))[0]
