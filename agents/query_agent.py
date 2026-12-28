@@ -74,7 +74,7 @@ class QueryAgent:
         if capabilities is None:
             capabilities = {"data_retrieval", "web_grounding", "multimodal_analysis", "document_extraction"}
         if factory_or_instance is None:
-            factory_or_instance = self._adk_agent
+            factory_or_instance = cast(Any, self._adk_agent)
         if metadata is None:
             metadata = {"tier": "data_layer"}
 
@@ -90,7 +90,7 @@ class QueryAgent:
         logger.info(f"[{self.AGENT_NAME}] Performing intent mapping analysis.")
         response_text = ""
         try:
-            async for event in self._adk_agent.run(
+            async for event in self._adk_agent.run_async(
                 ctx=context(request_id="query_analysis", session_id="session_001"),
                 node_input={
                     "query": f"Input query parameter target: {text_query}",
@@ -109,7 +109,7 @@ query_agent = QueryAgent()
 global_registry.register_agent(
     QueryAgent.AGENT_NAME,
     {"intent_classification", "multimodal_extraction"},
-    lambda: query_agent._adk_agent,
+    cast(Any, query_agent._adk_agent),
     True,
     json.dumps({"type": QueryAgent.AGENT_TYPE, "domain": QueryAgent.AGENT_DOMAIN}),
 )

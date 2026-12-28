@@ -1,8 +1,9 @@
-from SPARQLWrapper import SPARQLWrapper, JSON
-from typing import Any
 import logging
+from typing import Any, cast
 
-logger = logging.getlogger(__name__)
+from SPARQLWrapper import JSON, SPARQLWrapper
+
+logger = logging.getLogger(__name__)
 
 class SparqlExtractorClient:
     DEFAULT_ENDPOINT = "https://query.wikidata.org/sparql"
@@ -18,9 +19,9 @@ class SparqlExtractorClient:
             self.sparql.setQuery(query)
             self.sparql.setReturnFormat(JSON)
 
-            return self.sparql.query().convert()
+            return cast(dict[str, Any], self.sparql.query().convert())
 
-        except Exception() as e:
+        except Exception as e:
             
             logger.exception(f"SPARQL Query failed: {e}")
             return {"error": str(e),

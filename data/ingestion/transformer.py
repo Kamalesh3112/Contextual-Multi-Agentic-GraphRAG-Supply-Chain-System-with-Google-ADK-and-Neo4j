@@ -1,4 +1,3 @@
-from typing import dict, list
 
 from graph.schema.nodes import CORE_NODES
 from graph.schema.relationships import CORE_RELATIONSHIPS
