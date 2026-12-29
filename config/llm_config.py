@@ -1,4 +1,5 @@
 import logging
+from typing import Any
 
 from openai import OpenAI
 
@@ -12,7 +13,7 @@ client = OpenAI(
     base_url = settings.OPENROUTER_BASE_URL,
 )
 
-def generate_llm_output(prompt: str) -> str:
+def generate_llm_output(prompt: str, chat_completion: Any) -> str:
     try:
         responses= client.chat.completions.create(
             model = settings.LLM_MODEL,

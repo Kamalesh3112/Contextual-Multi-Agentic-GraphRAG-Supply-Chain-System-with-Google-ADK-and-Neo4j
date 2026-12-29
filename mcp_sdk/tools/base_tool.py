@@ -15,36 +15,36 @@ Dependency injection for:
 """
 
 from __future__ import annotations
+
 import logging
 import time
 from abc import ABC
-from typing import Any, Dict, Optional
+from typing import Any
 
 from config.settings import settings
-
 from graph.neo4j_client import Neo4jClient
-from nams_memory.memory_manager import MemoryManager
+from nams_memory.memory_manager import NAMSMemoryManager
 from observability.langfuse_tracer import LangfuseTracer
-from rag.semantic_context_store import VectorStore
+from rag.semantic_context_store import SemanticContextStore
 
-logger = logging.getlogger(__name__)
+logger: logging.Logger = logging.getLogger(name=__name__)
 
 class BaseTool(ABC):
      def __init__(self,
-                 neo4j_client: Optional[Neo4jClient] = None,
-                 memory_manager: Optional[MemoryManager] = None,
-                 vector_store: Optional[VectorStore] = None,
-                 tracer: Optional[LangfuseTracer] = None,
+                 neo4j_client: Neo4jClient | None = None,
+                 memory_manager: NAMSMemoryManager | None = None,
+                 vector_store: SemanticContextStore | None = None,
+                 tracer: LangfuseTracer | None = None,
                  ) -> None:
         self.settings = settings
-        self.logger = logging.getlogging(__class__.__name__)
-        self.neo4j_client = neo4j_client or Neo4jClient()
-        self.memory_manager = memory_manager or MemoryManager()
-        self.vector_store = vector_store or VectorStore()
-        self.tracer = tracer or LangfuseTracer()
+        self.logger: logging.Logger = logging.getLogger(name=self.__class__.__name__)
+        self.neo4j_client: Neo4jClient | None = neo4j_client
+        self.memory_manager: NAMSMemoryManager | None = memory_manager
+        self.vector_store:SemanticContextStore | None = vector_store
+        self.tracer:LangfuseTracer | None = tracer
 
      @staticmethod
-     def success(data: Any, message: str = "Success", ) -> Dict[str, Any]:
+     def success(data: Any, message: str = "Success", ) -> dict[str, Any]:
          return {
              "status": "success",
              "message": message,
@@ -52,7 +52,7 @@ class BaseTool(ABC):
          }
 
      @staticmethod
-     def failure(data: Any, message: str, error: Optional[str] = None) -> Dict[str, Any]:
+     def failure(data: Any, message: str, error: str | None) -> dict[str, Any]:
          return {
              "status": "error",
              "message": message,
@@ -64,8 +64,8 @@ class BaseTool(ABC):
 
      def stop_timer(self, start_time: float) -> float:
          return round(
-             time.perf_counter() - start_time,
-             4
+             number=time.perf_counter() - start_time,
+             ndigits=4
          )
 
      def log_start(self, operation: str) -> None:
@@ -90,19 +90,19 @@ class BaseTool(ABC):
              )
 
     
-     async def health(self) -> Dict[str, Any]:
+     def health(self) -> dict[str, Any]:
          return {
              "tool": self.__class__.__name__,
-             "neo4j": await self.neo4j is not None,
-             "memory": await self.memory is not None,
-             "vector_store": await self.vector_store is not None,
-             "tracer": await self.tracer is not None
+             "neo4j": self.neo4j_client is not None,
+             "memory": self.memory_manager is not None,
+             "vector_store": self.vector_store is not None,
+             "tracer": self.tracer is not None
          }
 
 
      @property
      def tool_name(self) -> str:
-         return self.__class_.__name__
+         return self.__class__.__name__
 
      @property
      def version(self) -> str:

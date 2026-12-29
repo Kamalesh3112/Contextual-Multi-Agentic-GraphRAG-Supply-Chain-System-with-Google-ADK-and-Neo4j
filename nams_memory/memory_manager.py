@@ -99,7 +99,7 @@ class NAMSMemoryManager:
         # Trigger periodic memory consolidation / observation evaluation asynchronously
         if not hasattr(self, "_consolidation_tasks"):
             self._consolidation_tasks: set[asyncio.Task[None]] = set()
-        consolidation_task: asyncio.Task[None] = asyncio.create_task(self.consolidate_session_insights(session_id))
+        consolidation_task: asyncio.Task[None] = asyncio.create_task(coro=self.consolidate_session_insights(session_id))
         self._consolidation_tasks.add(consolidation_task)
         consolidation_task.add_done_callback(self._consolidation_tasks.discard)
 
@@ -115,7 +115,7 @@ class NAMSMemoryManager:
             self.traces.retrieve_active_traces(session_id, limit=5)
         )
         reflection_task: asyncio.Task[list[Any]] = asyncio.create_task(
-            self.reflection.retrieve_reflections(query_text, limit=3)
+            self.reflection.retrieve_reflections(query_keyword=query_text, limit=3)
         )
         
         results = await asyncio.gather(conversation_task, trace_task, reflection_task, return_exceptions=True)

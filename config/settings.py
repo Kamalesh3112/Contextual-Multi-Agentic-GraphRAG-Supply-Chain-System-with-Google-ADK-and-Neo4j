@@ -1,3 +1,5 @@
+from typing import Any
+
 from pydantic import Field  # noqa: F401
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -42,6 +44,7 @@ class Settings(BaseSettings):
     MILVUS_PASSWORD: str | None = None
 
     #FastMCP Configuration metadata
+    MCP_BOOTSTRAP: Any | None
     MCP_SERVER_NAME: str = "GraphRAG-Agent-Platform"
     MCP_SERVER_VERSION: str = "1.0.0"
     MCP_SERVER_DESCRIPTION: str = (

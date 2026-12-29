@@ -8,11 +8,12 @@ Methods:
   - cascading_risk()
 """
 
-from base_tool import BaseTool
+from .base_tool import BaseTool
+
 
 class RiskTool(BaseTool):
     def __init__(self):
-        super().__init__("RiskTool")
+        super().__init__()
 
     def assess_supplier_risk(self, supplier, attributes):
         return {"supplier": supplier, "risk_score": sum(attributes.values())}
@@ -46,4 +47,5 @@ class RiskTool(BaseTool):
         registry["risk"] = self
 
     def shutdown(self):
+        # This tool does not hold any resources that require cleanup.
         pass

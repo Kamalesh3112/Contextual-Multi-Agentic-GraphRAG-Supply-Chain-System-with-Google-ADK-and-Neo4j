@@ -12,24 +12,29 @@ Methods such as:
    - company_profile()
 """
 
-from base_tool import BaseTool
-from neo4j import GraphDatabase
 import logging
+
+from neo4j import GraphDatabase
+
+from .base_tool import BaseTool
+
+logger: logging.Logger = logging.getLogger(name=__name__)
+
 
 class Neo4jTool(BaseTool):
     def __init__(self, uri, user, password):
-        super().__init__("Neo4jTool")
+        super().__init__(neo4j_client=None)
         self.driver = GraphDatabase.driver(uri, auth=(user, password))
 
     def get_query_set(self, node_label = None, property_filters = None, limit = 50):
         """
         Dynamically generates the Cypher Query text and its parameters and returns a tuple (cypher_query, string, parameters_dictionary)
         """
-        label_clause = f":{node_label}" if node_label is not None else ""
+        label_clause: str = f":{node_label}" if node_label is not None else ""
         cypher_query = f"MATCH (n{label_clause})"
 
-        parameters= {}
-        where_clauses = []
+        parameters: dict = {}
+        where_clauses: list[str] = []
 
         if property_filters:
             for key, value in property_filters.items():
@@ -38,10 +43,6 @@ class Neo4jTool(BaseTool):
 
         if where_clauses:
             cypher_query += "WHERE" + "AND".join(where_clauses) + " "
-
-        else:
-            property_filters()
-            logging.error("There is something wrong in cypher query set, please check the neo4j__tool.py script")
 
         cypher_query += "RETURN n"
         if limit:
@@ -53,36 +54,36 @@ class Neo4jTool(BaseTool):
         Uses get_query_set() to generate the payload then stores it into Neo4j DB
         """
         query, params = self.get_query_set(node_label = node_label, property_filters = property_filters, limit = limit)
-        records = self.driver.execute_query(query, parameters_=params, database_ = "neo4j")
+        records, _, _ = self.driver.execute_query(query, parameters_=params, database_ = "neo4j")
         return [record.data() for record in records]
 
     def search_company(self, name):
-        return self.execute_cypher("MATCH (c:Company {name:$name}) RETURN c", {"name": name})
+        return self.execute_cypher(query="MATCH (c:Company {name:$name}) RETURN c", params={"name": name})
 
     def search_supplier(self, name):
-        return self.execute_cypher("MATCH (s:Supplier {name:$name}) RETURN s", {"name": name})
+        return self.execute_cypher(query="MATCH (s:Supplier {name:$name}) RETURN s", params={"name": name})
 
     def search_country(self, name):
-        return self.execute_cypher("MATCH (c:Country {name:$name}) RETURN c", {"name": name})
+        return self.execute_cypher(query="MATCH (c:Country {name:$name}) RETURN c", params={"name": name})
 
     def get_node(self, node_id):
-        return self.execute_cypher("MATCH (n) WHERE id(n)=$id RETURN n", {"id": node_id})
+        return self.execute_cypher(query="MATCH (n) WHERE id(n)=$id RETURN n", params={"id": node_id})
 
     def get_neighbors(self, node_id):
-        return self.execute_cypher("MATCH (n)-[r]->(m) WHERE id(n)=$id RETURN m,r", {"id": node_id})
+        return self.execute_cypher(query="MATCH (n)-[r]->(m) WHERE id(n)=$id RETURN m,r", params={"id": node_id})
 
     def execute_cypher(self, query, params=None, validation=True):
         with self.driver.session() as session:
-            return session.run(query, params).data()
+            return session.run(query, parameters=params).data()
 
     def graph_statistics(self):
-        return self.execute_cypher("CALL db.stats.retrieve()")
+        return self.execute_cypher(query="CALL db.stats.retrieve()")
 
     def company_profile(self, name):
-        return self.execute_cypher("""
+        return self.execute_cypher(query="""
         MATCH (c:Company {name:$name})-[r]->(n)
         RETURN c, collect({rel:type(r), neighbor:n}) AS profile
-        """, {"name": name})
+        """, params={"name": name})
 
     def register(self, registry):
         registry["neo4j"] = self

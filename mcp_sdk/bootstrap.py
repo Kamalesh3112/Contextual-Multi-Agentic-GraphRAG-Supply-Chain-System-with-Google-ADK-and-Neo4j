@@ -8,45 +8,24 @@ Purpose:
 """
 
 from __future__ import annotations
-from asyncio.log import logger
-import logging
 
-from collections.abc import Iterable
+import logging
+from asyncio.log import logger
+from collections.abc import Callable, Iterable
 
 from config.settings import settings
+from mcp_sdk.resources.graph_resources import RESOURCES
+from mcp_sdk.tools.base_tool import BaseTool
+from mcp_sdk.tools.memory_tool import MemoryTool
+from mcp_sdk.tools.neo4j_tool import Neo4jTool
+from mcp_sdk.tools.risk_tool import RiskTool
+from mcp_sdk.tools.sparql_tool import SparqlTool
+from mcp_sdk.tools.traversal_tool import TraversalTool
 
-from mcp_sdk.tools.base_tool import register_base_tools
-from mcp_sdk.tools.memory_tool import register_memory_tools
-from mcp_sdk.tools.neo4j_tool import register_neo4j_tools
-from mcp_sdk.tools.risk_tool import register_risk_tools
-from mcp_sdk.tools.sparql_tool import register_sparql_tools
-from mcp_sdk.tools.traversal_tool import register_traversal_tools
-
-from mcp_sdk.resources.graph_resources import register_graph_resources
-
-noot_logger = logging.getLogger(__name__)
+noot_logger: logging.Logger = logging.getLogger(name=__name__)
 
 class BootstrapError(RuntimeError):
     """Exception Handling for Bootstrap errors..."""
-    try:
-        if settings.MCP_BOOTSTRAP:
-            noot_logger.info("Bootstrapping MCP server...")
-            register_base_tools()
-            register_memory_tools()
-            register_neo4j_tools()
-            register_risk_tools()
-            register_sparql_tools()
-            register_traversal_tools()
-            register_graph_resources()
-            noot_logger.info("MCP server bootstrapped successfully.")
-        else:
-            noot_logger.info("MCP_BOOTSTRAP is set to False. Skipping bootstrap.")
-
-    except Exception as e:
-        noot_logger.error(f"Error while trying bootstrapping the MCP Server: {e}")
-        noot_logger.backtrace(
-            exc_info=True, message = "Error while trying bootstrapping the MCP Server", traceback_limit = 5
-        )
 
 class MCPBootstrapServer:
     """Bootstrap class for MCP server. """
@@ -55,58 +34,71 @@ class MCPBootstrapServer:
 
     def initialize(self) -> None:
         """Initiates the bootstrap logic for registeration of tools and resources. """
-        noot_logger.info("Initializing the bootstrap process for MCP tools...")
+        noot_logger.info(msg="Initializing the bootstrap process for MCP tools...")
         self._validate_configuration()
-        self.__register_tools()
-        self.__register_resources()
-        noot_logger.info("MCP Bootstrap process authorized and initialized successfully.")
+        self._register_tools()
+        self._register_resources()
+        noot_logger.info(msg="MCP Bootstrap process authorized and initialized successfully.")
 
     def _validate_configuration(self) -> None:
         """Validates mandatory configuration required before server startup"""
-        required = {
+        required: dict[str, str | None] = {
             "OPENROUTER_API_KEY": settings.OPENROUTER_API_KEY,
-            "Neo4j_URI": settings.Neo4j_URI,
-            "NEO4J_USERNAME": settings.NEO4J_USERNAME,
-            "Neo4j_PASSWORD": settings.Neo4j_PASSWORD,
+            "Neo4j_URI": settings.NEO4J_URI,
+            "NEO4J_USERNAME": settings.NEO4J_USER,
+            "Neo4j_PASSWORD": settings.NEO4J_PASSWORD,
             "LANGFUSE_SECRET_KEY": settings.LANGFUSE_SECRET_KEY,
             "LANGFUSE_PUBLIC_KEY": settings.LANGFUSE_PUBLIC_KEY,
             "OPENROUTER_BASE_URL": settings.OPENROUTER_BASE_URL,
             "REDIS_HOST": settings.REDIS_HOST,
         }
 
-        missing = [key for key,value in required.items() if not value]
+        missing: list[str] = [key for key,value in required.items() if not value]
 
         if missing:
             raise BootstrapError(f"Missing required configuration: {', '.join(missing)}")
 
-        noot_logger.info("Configuration validation check for MCP tools has passed")
+        noot_logger.info(msg="Configuration validation check for MCP tools has passed")
 
     def _register_tools(self) -> None:
         """
         Registers every tools of MCP defined in the bootstrap configuration after passed validation checks."""
 
-        noot_logger.info("Proceeding to register MCP tools since validation checks has passed")
+        noot_logger.info(msg="Proceeding to register MCP tools since validation checks has passed")
 
-        registrars: Iterable[callable] = [
-            register_base_tools,
-            register_memory_tools,
-            register_neo4j_tools,
-            register_risk_tools,
-            register_sparql_tools,
-            register_traversal_tools
-        ]
+        neo4j_tool = Neo4jTool(
+            uri=settings.NEO4J_URI,
+            user=settings.NEO4J_USER,
+            password=settings.NEO4J_PASSWORD,
+        )
+        memory_tool = MemoryTool(ams_client=self.server)
+        sparql_tool = SparqlTool(
+            endpoint_url=getattr(settings, "SPARQL_ENDPOINT_URL", "")
+        )
+
+        registrars: Iterable[Callable[[], object]] = (
+            lambda: BaseTool(neo4j_client=self.server),
+            lambda: memory_tool,
+            lambda: neo4j_tool,
+            RiskTool,
+            lambda: sparql_tool,
+            lambda: TraversalTool(
+                neo4j_tool=neo4j_tool,
+                memory_tool=memory_tool,
+            ),
+        )
 
         for register in registrars:
-            register(self.server)
+            register()
 
         logger.info(
-            "Registered %s tools with the MCP server successfully.", len(registrars), register.__name__
+            "Registered %s tools with the MCP server successfully.", len(registrars)
         )
 
     def _register_resources(self) -> None:
-        logger.info("Proceeding to register MCP resources since validation checks has passed")
-        register_graph_resources(self.server)
-        logger.info("Resources for GraphRAG-MCP server registered successfully.")
+        logger.info(msg="Proceeding to register MCP resources since validation checks has passed")
+        self.server.register_resources(RESOURCES)
+        logger.info(msg="Resources for GraphRAG-MCP server registered successfully.")
 
 
     def bootstrap(self: MCPBootstrapServer) -> None:

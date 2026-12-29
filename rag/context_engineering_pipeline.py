@@ -93,7 +93,7 @@ class ContextEngineeringPipeline:
         
         # Deduplicate semantic unstructured nodes
         for item in raw_packet.get("semantic", []):
-            item_id = str(item.get("id", "")) or str(item.get("text", ""))
+            item_id: str = str(object=item.get("id", "")) or str(object=item.get("text", ""))
             if item_id not in seen_semantic_ids:
                 seen_semantic_ids.add(item_id)
                 unique_semantic.append(item)
@@ -111,7 +111,7 @@ class ContextEngineeringPipeline:
         seen_memories: set[str] = set()
         unique_memory: list[Any] = []
         for mem in raw_packet.get("memory", []):
-            mem_text = str(mem) if not isinstance(mem, dict) else str(mem.get("text", ""))
+            mem_text: str = str(object=mem) if not isinstance(mem, dict) else str(object=mem.get("text", ""))
             if mem_text not in seen_memories:
                 seen_memories.add(mem_text)
                 unique_memory.append(mem)
@@ -128,11 +128,11 @@ class ContextEngineeringPipeline:
         Injecting the domain ontology empowers the downstream LLM agent to accurately reason across
         complex graph paths using explicit domain rule spaces.
         """
-        enriched_graph = []
+        enriched_graph: list[dict[str, Any]] = []
         for edge in graph_context:
-            source = edge.get("source", "Unknown")
-            rel = edge.get("relationship", "CONNECTED_TO")
-            target = edge.get("target", "Unknown")
+            source: Any = edge.get("source", "Unknown")
+            rel: Any = edge.get("relationship", "CONNECTED_TO")
+            target: Any = edge.get("target", "Unknown")
             
             # Simple functional ontology map parsing rules
             edge["source_definition"] = f"Domain class entity tracking instantiations of type {source}."
@@ -141,7 +141,7 @@ class ContextEngineeringPipeline:
             
             enriched_graph.append(edge)
             
-        logger.info(f"Enriched {len(enriched_graph)} graph network nodes with domain ontology guidelines.")
+        logger.info(msg=f"Enriched {len(enriched_graph)} graph network nodes with domain ontology guidelines.")
         return enriched_graph
 
     def _compress_context_payload(self, structured_text: str, max_chars: int = 24000) -> str:
@@ -149,10 +149,10 @@ class ContextEngineeringPipeline:
         if len(structured_text) <= max_chars:
             return structured_text
             
-        logger.warning(f"Context payload size ({len(structured_text)} chars) exceeds maximum safety. Compressing runtime context.")
+        logger.warning(msg=f"Context payload size ({len(structured_text)} chars) exceeds maximum safety. Compressing runtime context.")
         # Production string slicing optimization structure
-        lines = structured_text.split("\n")
-        compressed_lines = []
+        lines: list[str] = structured_text.split(sep="\n")
+        compressed_lines: list[str] = []
         current_len = 0
         
         for line in lines:
@@ -194,10 +194,10 @@ class ContextEngineeringPipeline:
         deduplicated_packet["graph"] = self._inject_ontology_enrichment(deduplicated_packet["graph"])
         
         # Step 5: Fuse multi-modal knowledge records into a unified representation
-        unified_context_block = self.fusion_engine.synthesize_to_prompt_format(deduplicated_packet)
+        unified_context_block: str = self.fusion_engine.synthesize_to_prompt_format(deduplicated_packet)
         
         # Step 6: Compress text down under safety constraints
-        final_compressed_context = self._compress_context_payload(unified_context_block)
+        final_compressed_context: str = self._compress_context_payload(unified_context_block)
         
         # Step 7: Formulate systemic instructions anchoring reasoning pathways
         system_instructions = (

@@ -13,7 +13,7 @@ import logging
 import queue
 from typing import Any
 
-logger = logging.getLogger("ADK.Orchestration.Runtime")
+logger: logging.Logger = logging.getLogger(name="ADK.Orchestration.Runtime")
 
 
 class ExecutionContext:
@@ -21,13 +21,13 @@ class ExecutionContext:
     Thread-safe container holding session records and cross-agent execution payloads.
     """
     def __init__(self, session_id: str, raw_query: str) -> None:
-        self.session_id = session_id
-        self.raw_query = raw_query
+        self.session_id: str = session_id
+        self.raw_query: str = raw_query
         self._shared_data: dict[str, Any] = {}
 
     def update_state(self, key: str, value: Any) -> None:
         self._shared_data[key] = value
-        logger.debug(f"[ExecutionContext] Context variable state update: key='{key}'")
+        logger.debug(msg=f"[ExecutionContext] Context variable state update: key='{key}'")
 
     def get_data(self, key: str, default: Any = None) -> Any:
         return self._shared_data.get(key, default)
@@ -38,13 +38,13 @@ class StateManager:
     Tracks and updates execution statuses to maintain clear pipeline observability, session management
     """
     def __init__(self, workflow_id: str) -> None:
-        self.workflow_id = workflow_id
+        self.workflow_id: str = workflow_id
         self.current_state = "INITIALIZED"
         self.metrics: dict[str, Any] = {}
 
     def transition_to(self, next_state: str) -> None:
-        logger.info(f"[StateManager] Workflow cycle transition: '{self.current_state}' -> '{next_state}'")
-        self.current_state = next_state
+        logger.info(msg=f"[StateManager] Workflow cycle transition: '{self.current_state}' -> '{next_state}'")
+        self.current_state: str = next_state
 
 
 class TaskQueue:
@@ -55,7 +55,7 @@ class TaskQueue:
         self._queue: queue.PriorityQueue = queue.PriorityQueue()
 
     def enqueue_task(self, priority: int, task_payload: dict[str, Any]) -> None:
-        self._queue.put((priority, task_payload))
+        self._queue.put(item=(priority, task_payload))
 
     def dequeue_task(self) -> dict[str, Any]:
         try:
@@ -70,11 +70,11 @@ class ContextMerger:
     """
     @staticmethod
     def compile_unified_payload(context: ExecutionContext) -> dict[str, Any]:
-        logger.info("[ContextMerger] Compiling multi-source metadata frames into a unified payload.")
+        logger.info(msg="[ContextMerger] Compiling multi-source metadata frames into a unified payload.")
         return {
             "query": context.raw_query,
             "session_id": context.session_id,
-            "compiled_graph_subgraphs": context.get_data("graph_context", {}),
-            "compiled_historical_memory": context.get_data("history", []),
-            "compiled_security_risks": context.get_data("risk_context", {})
+            "compiled_graph_subgraphs": context.get_data(key="graph_context", default={}),
+            "compiled_historical_memory": context.get_data(key="history", default=[]),
+            "compiled_security_risks": context.get_data(key="risk_context", default={})
         }

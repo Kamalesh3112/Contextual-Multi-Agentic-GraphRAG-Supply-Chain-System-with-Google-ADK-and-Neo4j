@@ -1,8 +1,9 @@
 #Query construction safety layer for Query Agent
-from typing import Dict, Any
+from typing import Any, ClassVar
+
 
 class QueryDynamicBuilder:
-    ALLOWED_GRAPH_NODES = {
+    ALLOWED_GRAPH_NODES: ClassVar[set[str]] = {
         "Company",
         "Country",
         "Port",
@@ -11,7 +12,7 @@ class QueryDynamicBuilder:
         "Product"
     }
 
-    ALLOWED_GRAPH_RELATIONs = {
+    allowed_graph_relations: ClassVar[set[str]] = {
         "SUPPLIES",
         "LOCATED_IN",
         "HAS_OFFICES",
@@ -56,12 +57,12 @@ class QueryDynamicBuilder:
         max_hops: int = 3
     ):
     
-        if relationship not in cls.ALLOWED_GRAPH_RELATIONs:
+        if relationship not in cls.allowed_graph_relations:
             raise ValueError(
                 f"Unsupported relation: {relationship}, yet to be configured in the GraphRAG Edge"
             )
         
-        max_hops = min(max_hops, 5)
+        max_hops: int = min(max_hops, 5)
 
         query = f"""
         MATCH path=(n:{start_label})

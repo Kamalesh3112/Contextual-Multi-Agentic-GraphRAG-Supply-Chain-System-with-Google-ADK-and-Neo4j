@@ -48,7 +48,8 @@ reasoning and response quality.
 """
 
 import logging
-from typing import Optional, any, list
+from typing import Any
+
 from pydantic import BaseModel, Field
 
 # 1. Setup Package-Level Production Logging
@@ -85,13 +86,13 @@ eval_config = EvaluationConfig()
 try:
     # Explicitly hooks into the underlying physical file-tree architecture
     from .benchmark_queries import BenchmarkQueryRegistry
-    from .test_queries import TestQueryRunner
     from .metrics import RAGQualityEvaluator
+    from .test_queries import TestQueryRunner
     
-except ImportError as err:
+except ImportError as e:
     logger.warning(
-        f"Evaluation Layer Lazy-Load Warning: Some submodules could not be fully pre-loaded "
-        f"from root directories: {str(err)}. Ensure 'benchmark_queries.py', 'test_queries.py', "
+        msg=f"Evaluation Layer Lazy-Load Warning: Some submodules could not be fully pre-loaded "
+        f"from root directories: {e!s}. Ensure 'benchmark_queries.py', 'test_queries.py', "
         f"and 'metrics.py' exist within your file tree."
     )
 
@@ -100,14 +101,13 @@ except ImportError as err:
 # -----------------------------------------------------------------------------
 
 __all__ = [
-    # Metadata & Base Configs
-    "__version__",
-    "__framework__",
-    "eval_config",
-    "logger",
-    
     # Core Evaluation Engine Blocks
     "BenchmarkQueryRegistry",
-    "TestQueryRunner",
     "RAGQualityEvaluator",
+    "TestQueryRunner",
+    "__framework__",
+    # Metadata & Base Configs
+    "__version__",
+    "eval_config",
+    "logger",
 ]

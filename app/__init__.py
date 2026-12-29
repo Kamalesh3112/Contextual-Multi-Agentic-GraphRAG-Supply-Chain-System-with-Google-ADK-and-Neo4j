@@ -54,11 +54,9 @@ except ImportError:
         "within the app namespace. Verify workspace path consistency."
     )
 
-# -----------------------------------------------------------------------------
 # Public API Surface Export Matrix
-# -----------------------------------------------------------------------------
 
-__all__ = [
+__all__: list[str] = [
     # Configuration Singletons
     "Settings",
     "__runtime_status__",

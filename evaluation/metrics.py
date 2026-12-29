@@ -20,7 +20,8 @@ Responsibilities
 """
 
 import logging
-from typing import any, Optional
+from typing import Any
+
 from pydantic import BaseModel, Field
 
 logger = logging.getLogger("GraphRAG.Evaluation.Metrics")
@@ -37,9 +38,9 @@ class EvaluationReport(BaseModel):
 
 
 class RAGQualityEvaluator:
-    def __init__(self, openrouter_client: Optional[any] = None):
+    def __init__(self, openrouter_client: Any | None):
         """Initializes the evaluator with optional LLM hooks for automated semantic scoring."""
-        self.llm = openrouter_client
+        self.llm: Any | None = openrouter_client
 
     def compute_retrieval_accuracy(
         self, 
@@ -47,17 +48,17 @@ class RAGQualityEvaluator:
         golden_source_ids: list[str]
     ) -> dict[str, float]:
         """Computes mathematical precision, recall, and F1 boundaries for context chunks."""
-        retrieved_set = set(retrieved_ids)
-        golden_set = set(golden_source_ids)
+        retrieved_set: set[str] = set(retrieved_ids)
+        golden_set: set[str] = set(golden_source_ids)
         
         if not retrieved_set or not golden_set:
             return {"precision": 0.0, "recall": 0.0, "f1_score": 0.0}
             
-        intersection = retrieved_set.intersection(golden_set)
-        precision = len(intersection) / len(retrieved_set)
-        recall = len(intersection) / len(golden_set)
+        intersection: set[str] = retrieved_set.intersection(golden_set)
+        precision: float = len(intersection) / len(retrieved_set)
+        recall: float = len(intersection) / len(golden_set)
         
-        f1 = (2 * precision * recall) / (precision + recall) if (precision + recall) > 0 else 0.0
+        f1: float = (2 * precision * recall) / (precision + recall) if (precision + recall) > 0 else 0.0
         
         return {
             "precision": round(precision, 4),
@@ -77,7 +78,7 @@ class RAGQualityEvaluator:
         logger.debug(f"Reasoning path milestone score calculated: {score:.4f}")
         return round(score, 4)
 
-    def evaluate_graph_effectiveness(self, retrieved_graph_edges: list[dict[str, any]], total_context_chunks: int) -> float:
+    def evaluate_graph_effectiveness(self, retrieved_graph_edges: list[dict[str, Any]], total_context_chunks: int) -> float:
         """Measures graph effectiveness by computing the graph-to-unstructured density ratio."""
         if total_context_chunks == 0:
             return 0.0
@@ -87,7 +88,7 @@ class RAGQualityEvaluator:
         ratio = edge_count / (edge_count + total_context_chunks)
         return round(ratio, 4)
 
-    def evaluate_context_engineering(self, raw_retrieved_chars: int, post_compression_chars: int) -> dict[str, any]:
+    def evaluate_context_engineering(self, raw_retrieved_chars: int, post_compression_chars: int) -> dict[str, Any]:
         """Evaluates Context Engineering efficiency by measuring prompt compaction ratios."""
         if raw_retrieved_chars == 0:
             return {"compression_ratio": 1.0, "savings_percentage": 0.0}
@@ -142,7 +143,7 @@ class RAGQualityEvaluator:
         query: str, 
         context_block: str, 
         response_text: str,
-        retrieved_graph: list[any],
+        retrieved_graph: list[Any],
         total_chunks: int,
         golden_points: list[str],
         duration: float

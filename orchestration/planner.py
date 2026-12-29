@@ -10,14 +10,15 @@ multi-agent execution pipeline.
 • Determine execution strategies.
 • Provide execution metadata for scheduling.
 """
-
 import json
 import logging
 from typing import Any
 
+from google.adk.agents import Context
+
 from orchestration.llm_provider import OpenRouterADKAdapter, OpenRouterClient
 
-logger = logging.getLogger("ADK.Orchestration.Planner")
+logger: logging.Logger = logging.getLogger(name="ADK.Orchestration.Planner")
 
 
 class PlanningAgent(OpenRouterADKAdapter):
@@ -32,13 +33,36 @@ class PlanningAgent(OpenRouterADKAdapter):
         )
         super().__init__(name="PlanningAgent", instruction=instruction, runner=OpenRouterClient())
 
-    def decompose(self, query: str, intent_meta: dict[str, Any]) -> list[dict[str, Any]]:
-        logger.info("[PlanningAgent] Decomposing goal state into atomic tasks.")
+    async def decompose(
+        self,
+        query: str,
+        intent_meta: dict[str, Any],
+        ctx: Context | None = None,
+    ) -> list[dict[str, Any]]:
+        logger.info(msg="[PlanningAgent] Decomposing goal state into atomic tasks.")
         prompt = f"Decompose this user query: '{query}' with metadata parameters: {json.dumps(intent_meta)}"
         try:
-            res = self.run(content=intent_meta, prompt=prompt, max_tokens = 600)
-            cleaned = res.text.strip().removeprefix("```json").removesuffix("```").strip()
-            return json.loads(cleaned)
+            if ctx is None:
+                raise ValueError("A Context is required to run the planning agent.")
+
+            response_parts: list[str] = []
+            async for event in self.run(
+                ctx=ctx,
+                node_input={
+                    "content": intent_meta,
+                    "prompt": prompt,
+                    "max_tokens": 600,
+                },
+            ):
+                content: Any | None = getattr(event, "content", None)
+                for part in getattr(content, "parts", []) or []:
+                    text: Any | None = getattr(part, "text", None)
+                    if text:
+                        response_parts.append(text)
+
+            res: str = "".join(response_parts)
+            cleaned: str = res.strip().removeprefix("```json").removesuffix("```").strip()
+            return json.loads(s=cleaned)
         except Exception as e:
             logger.exception(msg=f"[PlanningAgent] Planning failure: {e}. Executing default baseline plan.")
             return [
@@ -60,7 +84,7 @@ class DependencyGraph:
 
     def build_graph(self, tasks: list[dict[str, Any]]) -> None:
         for t in tasks:
-            tid = t["task_id"]
+            tid: Any = t["task_id"]
             self.nodes.add(tid)
             if tid not in self.adj:
                 self.adj[tid] = []
@@ -78,12 +102,12 @@ class DependencyGraph:
         """
         Kahn's algorithm implementation to prevent circular loops and compute execution path vectors.
         """
-        in_deg = {n: self.in_degree.get(n, 0) for n in self.nodes}
-        queue = [n for n in self.nodes if in_deg[n] == 0]
-        order = []
+        in_deg: dict[str, Any] = {n: self.in_degree.get(n, 0) for n in self.nodes}
+        queue: list[str] = [n for n in self.nodes if in_deg[n] == 0]
+        order: list[str] = []
 
         while queue:
-            curr = queue.pop(0)
+            curr: str = queue.pop(0)
             order.append(curr)
             for neighbor in self.adj.get(curr, []):
                 in_deg[neighbor] -= 1
@@ -102,11 +126,11 @@ class ExecutionPlanner:
     def __init__(self) -> None:
         self.agent = PlanningAgent()
 
-    def generate_workflow_dag(self, raw_query: str, query_metadata: dict[str, Any]) -> dict[str, Any]:
-        tasks = self.agent.decompose(raw_query, query_metadata)
+    async def generate_workflow_dag(self, raw_query: str, query_metadata: dict[str, Any]) -> dict[str, Any]:
+        tasks: list[dict[str, Any]] = await self.agent.decompose(raw_query, intent_meta=query_metadata)
         graph = DependencyGraph()
         graph.build_graph(tasks)
-        sorted_steps = graph.compute_topological_sort()
+        sorted_steps: list[str] = graph.compute_topological_sort()
 
         return {
             "workflow_id": f"wf_{hash(raw_query) & 0xffffffff}",

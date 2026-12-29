@@ -1,1 +1,1 @@
-from .mcp_server import mcp_server
+from .server import server as server

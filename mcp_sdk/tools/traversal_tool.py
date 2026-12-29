@@ -11,12 +11,14 @@ Graph Operations through Queue:
    - GraphRAG Query
 """
 
-from base_tool import BaseTool
 from collections import deque
+
+from .base_tool import BaseTool
+
 
 class TraversalTool(BaseTool):
     def __init__(self, neo4j_tool=None, memory_tool=None):
-        super().__init__("TraversalTool")
+        super().__init__()
         self.neo4j = neo4j_tool
         self.memory = memory_tool
 

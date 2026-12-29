@@ -30,7 +30,7 @@ logging.basicConfig(
     format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
     level=logging.INFO
 )
-logger = logging.getLogger("GraphRAG.App.Config")
+logger:logging.Logger = logging.getLogger(name="GraphRAG.App.Config")
 
 
 class Settings(BaseSettings):
@@ -107,13 +107,13 @@ class ApplicationStateRegistry:
     
     def __init__(self, validated_settings: Settings):
         """Initializes the runtime state container."""
-        self.settings = validated_settings
+        self.settings: Settings = validated_settings
         self.services: dict[str, Any] = {}
         self._is_ready = False
 
     def verify_critical_variables(self) -> None:
         """Verifies that all required API credentials are present to prevent downstream crashes."""
-        missing_credentials = []
+        missing_credentials: list[str] = []
         if not self.settings.NEO4J_PASSWORD:
             missing_credentials.append("NEO4J_PASSWORD")
         if not self.settings.OPENROUTER_API_KEY:
@@ -121,15 +121,15 @@ class ApplicationStateRegistry:
 
         if missing_credentials:
             if self.settings.ENVIRONMENT == "production":
-                logger.critical(f"Missing required production credentials: {missing_credentials}. Boot aborted.")
+                logger.critical(msg=f"Missing required production credentials: {missing_credentials}. Boot aborted.")
                 raise ValueError(f"Missing deployment variables: {missing_credentials}")
             else:
-                logger.warning(f"Development mode active. Missing configuration fields: {missing_credentials}")
+                logger.warning(msg=f"Development mode active. Missing configuration fields: {missing_credentials}")
 
     def inject_dependency(self, service_key: str, service_instance: Any) -> None:
         """Registers instantiated components into the global runtime container."""
         self.services[service_key] = service_instance
-        logger.debug(f"Service entity registered under key: '{service_key}'")
+        logger.debug(msg=f"Service entity registered under key: '{service_key}'")
 
     def get_service(self, service_key: str) -> Any:
         """Retrieves a registered system dependency."""
@@ -139,21 +139,21 @@ class ApplicationStateRegistry:
 
     def prepare_startup_resources(self) -> None:
         """Prepares system resources, path buffers, and global logging parameters."""
-        logger.info(f"Assembling system resources for environment profile: [{self.settings.ENVIRONMENT.upper()}]")
+        logger.info(msg=f"Assembling system resources for environment profile: [{self.settings.ENVIRONMENT.upper()}]")
         
         # Sync system log levels with the server configuration
-        log_level_map = {
+        log_level_map: dict[str, int] = {
             "DEBUG": logging.DEBUG,
             "INFO": logging.INFO,
             "WARNING": logging.WARNING,
             "ERROR": logging.ERROR
         }
-        target_level = log_level_map.get(self.settings.MCP_LOG_LEVEL.upper(), logging.INFO)
-        logging.getLogger("GraphRAG").setLevel(target_level)
+        target_level: int = log_level_map.get(self.settings.MCP_LOG_LEVEL.upper(), logging.INFO)
+        logging.getLogger(name="GraphRAG").setLevel(target_level)
         
         self.verify_critical_variables()
         self._is_ready = True
-        logger.info("Application runtime configuration and system state successfully initialized.")
+        logger.info(msg="Application runtime configuration and system state successfully initialized.")
 
 
 # Initialize Configuration and Application State Singletons

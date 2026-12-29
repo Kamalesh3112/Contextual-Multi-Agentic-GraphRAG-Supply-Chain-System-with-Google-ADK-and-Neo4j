@@ -18,50 +18,50 @@ Responsibilities
 • Record context engineering stages.
 """
 
+import logging
 import time
 import uuid
-import logging
-from typing import Dict, List, Any, Optional
 from threading import Lock
+from typing import Any
 
-logger = logging.getLogger("GraphRAG.Observability.Traces")
+logger: logging.Logger = logging.getLogger(name="GraphRAG.Observability.Traces")
 
 
 class LocalSpan:
-    def __init__(self, name: str, category: str, parent_id: Optional[str] = None):
+    def __init__(self, name: str, category: str, parent_id: str | None):
         """Initializes an atomic execution span container."""
         self.span_id: str = str(uuid.uuid4())
         self.name: str = name
         self.category: str = category
-        self.parent_id: Optional[str] = parent_id
+        self.parent_id: str | None = parent_id
         self.start_time: float = time.monotonic()
-        self.end_time: Optional[float] = None
-        self.duration: Optional[float] = None
-        self.input: Optional[Any] = None
-        self.output: Optional[Any] = None
-        self.metadata: Dict[str, Any] = {}
-        self.children_ids: List[str] = []
+        self.end_time: float | None = None
+        self.duration: Any | None = None
+        self.input: Any | None = None
+        self.output: Any | None = None
+        self.metadata: dict[str, Any] = {}
+        self.children_ids: list[str] = []
 
-    def finalize(self, output: Optional[Any] = None) -> None:
+    def finalize(self, output: Any | None = None) -> None:
         """Closes the current operational frame, calculating execution latencies."""
-        self.end_time = time.monotonic()
-        self.duration = round(self.end_time - self.start_time, 4)
-        self.output = output
+        self.end_time: float = time.monotonic()
+        self.duration: float = round(number=self.end_time - self.start_time, ndigits=4)
+        self.output: Any | None = output
 
 
 class ActiveTelemetryTracer:
     def __init__(self):
         """Initializes the thread-safe local trace management module registry."""
-        self._spans: Dict[str, LocalSpan] = {}
+        self._spans: dict[str, LocalSpan] = {}
         self._lock: Lock = Lock()
 
     def start_trace(
         self, 
         name: str, 
         category: str, 
-        parent_span_id: Optional[str] = None,
-        input_data: Optional[Any] = None,
-        metadata: Optional[Dict[str, Any]] = None
+        parent_span_id: str | None,
+        input_data: Any | None,
+        metadata: dict[str, Any] | None
     ) -> str:
         """Spins up a new localized execution span inside the tracking map.
         
@@ -90,7 +90,7 @@ class ActiveTelemetryTracer:
         logger.debug(f"Local span started: [{category.upper()}] {name} (ID: {span.span_id})")
         return span.span_id
 
-    def end_trace(self, span_id: str, output_data: Optional[Any] = None) -> Optional[Dict[str, Any]]:
+    def end_trace(self, span_id: str, output_data: Any | None) -> dict[str, Any] | None:
         """Finalizes an active span by mapping execution statistics into a clean dictionary.
         
         Args:
@@ -102,7 +102,7 @@ class ActiveTelemetryTracer:
         """
         with self._lock:
             if span_id not in self._spans:
-                logger.warning(f"Attempted to end a trace with an untracked span identifier: {span_id}")
+                logger.warning(msg=f"Attempted to end a trace with an untracked span identifier: {span_id}")
                 return None
                 
             span = self._spans[span_id]
@@ -126,7 +126,7 @@ class ActiveTelemetryTracer:
         )
         return serialized_report
 
-    def fetch_execution_tree(self, root_span_id: str) -> Dict[str, Any]:
+    def fetch_execution_tree(self, root_span_id: str) -> dict[str, Any]:
         """Recursively builds an execution graph dependency tree starting from a parent ID."""
         with self._lock:
             if root_span_id not in self._spans:
@@ -144,7 +144,7 @@ class ActiveTelemetryTracer:
             }
             return tree_node
 
-    def _fetch_execution_tree_unlocked(self, span_id: str) -> Dict[str, Any]:
+    def _fetch_execution_tree_unlocked(self, span_id: str) -> dict[str, Any]:
         """Internal recursive walker method running safely within locked database lines."""
         if span_id not in self._spans:
             return {}

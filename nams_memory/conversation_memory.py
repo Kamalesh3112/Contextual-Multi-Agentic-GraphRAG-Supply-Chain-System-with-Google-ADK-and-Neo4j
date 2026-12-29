@@ -84,7 +84,7 @@ class ConversationMemoryStore:
         if self.redis_client:
             try:
                 redis_key = f"session:{session_id}:history"
-                self.redis_client.rpush(name=redis_key, json.dumps(payload)])
+                self.redis_client.rpush(redis_key, json.dumps(payload))
                 self.redis_client.expire(name=redis_key, time=86400)  # Standard 24-hour cache lifespan
             except Exception as cache_err:
                 logger.exception(msg=f"Failed to append to Redis short-term cache layer: {cache_err}")

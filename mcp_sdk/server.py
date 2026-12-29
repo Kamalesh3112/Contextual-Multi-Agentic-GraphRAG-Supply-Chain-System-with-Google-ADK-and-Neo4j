@@ -19,62 +19,104 @@ Fast MCP implementation that will call bootstrap class for requesting for regite
 """
 
 from __future__ import annotations
-import logging
-import uvicorn
-import asyncio
-from contextlib import asynccontextmanager
-from config.settings import settings
-from config.redis_config import redis_config
-from nams_memory.memory_manager import memory_manager
-from graph.neo4j_client import neo4j_client
-from observability.langfuse_tracer import langfuse_tracer
-from rag.semantic_context_store import vector_store
 
+import asyncio
+import inspect
+import logging
+from contextlib import asynccontextmanager
+from typing import Any
+
+import uvicorn
 from fastapi import FastAPI
 from fastmcp import FastMCP
-from mcp_sdk.bootstrap import BootstrapError, MCPBootstrapServer
+from win32.Demos.security.sspi.fetch_url import r
 
-logger = logging.getLogger(__name__)
+from config.redis_config import redis_client
+from config.settings import settings
+from graph.neo4j_client import Neo4jClient
+from mcp_sdk.bootstrap import MCPBootstrapServer
+from nams_memory import NAMSClient
+from nams_memory.memory_manager import NAMSMemoryManager
+from observability.langfuse_tracer import LangfuseTracer
+from rag.semantic_context_store import SemanticContextStore
+
+logger: logging.Logger = logging.getLogger(name=__name__)
+
+neo4j_client = Neo4jClient()
+redis_config = redis_client
+langfuse_tracer = LangfuseTracer(app_settings=settings)
+
+memory_manager = NAMSMemoryManager(
+    app_settings=settings,
+    nams_client=NAMSClient(app_settings=settings),
+)
+semantic_context_store = SemanticContextStore(
+    vector_db="",
+    host="",
+    port=6333,
+)
+
+
+async def _initialize_if_supported(resource: Any) -> None:
+    """Run a supported async initialization hook, if the resource has one."""
+    initializer: Any | None = getattr(resource, "connect", None) or getattr(resource, "initialize", None)
+    if callable(initializer):
+        result: Any = initializer()
+        if inspect.isawaitable(object=result):
+            await result
+
+
+async def _shutdown_if_supported(resource: Any) -> None:
+    """Run the first supported async cleanup hook on a resource."""
+    shutdown = next(
+        (
+            method
+            for name in ("shutdown", "disconnect", "close")
+            if callable(method := getattr(resource, name, None))
+        ),
+        None,
+    )
+    if shutdown is not None:
+        result: Any = shutdown()
+        if inspect.isawaitable(object=result):
+            await result
+
 
 @asynccontextmanager
 async def lifespan(app: FastMCP):
     """Lifespan context manager for FastMCP application.
     """
 
-    logger = logging.info("Starting and initializing the GraphRAG MCP Server")
+    logger.info(msg="Starting and initializing the GraphRAG MCP Server")
     try:
         await asyncio.gather(
-            neo4j_client.connect(),
-            vector_store.connect(),
-            redis_config.connect(),
-            memory_manager.connect(),
-            vector_store.connect(),
-            langfuse_tracer.connect(),
-            return_exceptions = False
+            _initialize_if_supported(resource=neo4j_client),
+            _initialize_if_supported(resource=redis_config),
+            _initialize_if_supported(resource=semantic_context_store),
+            _initialize_if_supported(resource=langfuse_tracer),
         )
-        logger.info("Context Infrastructure initialized successfully.")
+        logger.info(msg="Context Infrastructure initialized successfully.")
         yield
 
     finally:
-        logger.info("Stopping the GraphRAG MCP Server and cleaning up resources")
+        logger.info(msg="Stopping the GraphRAG MCP Server and cleaning up resources")
 
         await asyncio.gather(
-            neo4j_client.close(),
-            vector_store.close(),
-            redis_config.close(),
-            memory_manager.shutdown(),
-            vector_store.close(),
-            langfuse_tracer.shutdown(),
-            return_exceptions = True
+            _shutdown_if_supported(resource=neo4j_client),
+            _shutdown_if_supported(resource=redis_config),
+            _shutdown_if_supported(resource=memory_manager),
+            _shutdown_if_supported(resource=semantic_context_store),
+            _shutdown_if_supported(resource=langfuse_tracer),
+            return_exceptions=True,
         )
 
 def create_server() -> FastMCP:
     """Creates and configures the FastMCP backend server"""
-    logger.info("Creating the GraphRAG FastMCP server instance...")
+    logger.info(msg="Creating the GraphRAG FastMCP server instance...")
 
     app = FastAPI(title = "GraphRAG MCP Server", version = "1.0.0")
  
-    server = FastMCP(
+    server: FastMCP[Any] = FastMCP(
         app = app,
         name = settings.MCP_SERVER_NAME,
         version = settings.MCP_SERVER_VERSION,
@@ -84,12 +126,12 @@ def create_server() -> FastMCP:
     bootsrap_server = MCPBootstrapServer(server)
     bootsrap_server.initialize()
 
-    logger.info("GraphRAG FastMCP server instance created successfully.")
+    logger.info(msg="GraphRAG FastMCP server instance created successfully.")
 
     return server
 
-server = create_server()
+server: FastMCP[Any] = create_server()
 
 if __name__ == "__main__":
-    logger.info("Launching GraphRAG MCP Server...Please wait while the server is starting up...")
-    uvicorn.run(server.app, host = "0.0.0.0", port = 8000)
+    logger.info(msg="Launching GraphRAG MCP Server...Please wait while the server is starting up...")
+    uvicorn.run(server.http_app(), host = "0.0.0.0", port = 8000)

@@ -10,11 +10,12 @@ Uses Neo4j's Agent Memory Service (AMS)
   7. clear_memory()
 """
 
-from base_tool import BaseTool
+from .base_tool import BaseTool
+
 
 class MemoryTool(BaseTool):
     def __init__(self, ams_client):
-        super().__init__("MemoryTool")
+        super().__init__(neo4j_client=None)
         self.ams = ams_client  # Neo4j Agent Memory Service client
 
     def save_conversation(self, agent_id, conversation):
@@ -42,4 +43,5 @@ class MemoryTool(BaseTool):
         registry["memory"] = self
 
     def shutdown(self):
+        # The in-memory AMS client owns no local resources that require cleanup.
         pass

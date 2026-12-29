@@ -19,9 +19,11 @@ Responsibilities
 • Validate final responses.
 """
 
-import time
 import logging
+import time
+
 from pydantic import BaseModel
+
 from .metrics import RAGQualityEvaluator
 
 logger = logging.getLogger("GraphRAG.Evaluation.TestQueries")

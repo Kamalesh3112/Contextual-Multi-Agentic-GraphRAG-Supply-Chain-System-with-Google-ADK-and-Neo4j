@@ -17,7 +17,7 @@ class GraphLoader:
             c.name = $name
         """
 
-        self.neo4j.execute_read(query, company)
+        self.neo4j.execute_read(query, parameters=company)
 
 
     def load_country(self, country: dict):
@@ -29,7 +29,7 @@ class GraphLoader:
             c.name = $name
         """
 
-        self.neo4j.execute_read(query, country)
+        self.neo4j.execute_read(query, parameters=country)
 
 
     def load_risk(self, risk: dict):
@@ -43,7 +43,7 @@ class GraphLoader:
             r.description = $description
         """
 
-        self.neo4j.execute_read(query, risk)
+        self.neo4j.execute_read(query, parameters=risk)
 
 
     def load_company_country_relationship(
@@ -62,7 +62,7 @@ class GraphLoader:
 
         self.neo4j.execute_read(
             query,
-            {
+            parameters={
                 "company_id": company_id,
                 "country_code": country_code
             }
@@ -85,7 +85,7 @@ class GraphLoader:
 
         self.neo4j.execute_read(
             query,
-            {
+            parameters={
                 "country_code": country_code,
                 "risk_id": risk_id
             }
@@ -108,7 +108,7 @@ class GraphLoader:
 
         self.neo4j.execute_read(
             query,
-            {
+            parameters={
                 "supplier_id": supplier_id,
                 "company_id": company_id
             }
