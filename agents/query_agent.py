@@ -34,9 +34,9 @@ class QueryAgent:
         app: Any | None = None,
         session_service: Any | None = None,
     ) -> None:
-        self.name = name
-        self.app = app
-        self.session_service = session_service
+        self.name: str = name
+        self.app: Any | None = app
+        self.session_service: Any | None = session_service
         self.instruction = """
             You are a highly analytical Retrieval and Query Agent.
             Your primary role is to extract factual data from GraphRAG, provided inputs, data stores, or files.

@@ -30,7 +30,7 @@ from typing import Any
 from google.adk.agents import Agent  # Core Google ADK structural type abstraction
 
 # Setup production logging
-logger = logging.getLogger("ADKRegistry")
+logger: logging.Logger = logging.getLogger(name="ADKRegistry")
 
 class RegistryAgentStatus(Enum):
     """Real-time operation profiles compliant with monitoring platforms."""
@@ -85,19 +85,19 @@ class ADKAgentRegistry:
                     raise TypeError(f"Singleton target for '{name}' must be an instance of google.adk.agents.Agent")
                 self._instances[name] = factory_or_instance
             
-            logger.info(f"Successfully registered ADK component '{name}' [Pattern: {'Singleton' if is_singleton else 'Factory'}, Capabilities: {capabilities}]")
+            logger.info(msg=f"Successfully registered ADK component '{name}' [Pattern: {'Singleton' if is_singleton else 'Factory'}, Capabilities: {capabilities}]")
 
     def unregister_agent(self, name: str) -> bool:
         """Removes an agent definition and purges existing active reference targets."""
         with self._lock:
             if name not in self._blueprints:
-                logger.warning(f"Unregister failed. Component '{name}' does not exist.")
+                logger.warning(msg=f"Unregister failed. Component '{name}' does not exist.")
                 return False
                 
             del self._blueprints[name]
             self._instances.pop(name, None)
             self._workers.pop(name, None)
-            logger.info(f"Purged and unregistered agent component allocation: '{name}'")
+            logger.info(msg=f"Purged and unregistered agent component allocation: '{name}'")
             return True
 
     def get_or_create_instance(self, name: str, *args: Any, **kwargs: Any) -> Agent | None:
@@ -119,9 +119,9 @@ class ADKAgentRegistry:
             
             # Dynamic creation path via factory configuration logic
             try:
-                factory_fn = blueprint["factory"]
+                factory_fn: Any = blueprint["factory"]
                 if factory_fn:
-                    new_agent = factory_fn(*args, **kwargs)
+                    new_agent: Any = factory_fn(*args, **kwargs)
                     if not isinstance(new_agent, Agent):
                         raise TypeError("Factory generation output must adhere to google.adk.agents.Agent specification.")
                     return new_agent
@@ -132,7 +132,7 @@ class ADKAgentRegistry:
     def discover_by_name(self, name: str) -> dict[str, Any] | None:
         """Returns metadata description map matches directly using structural identity indexes."""
         with self._lock:
-            blueprint = self._blueprints.get(name)
+            blueprint: dict[str, Any] | None = self._blueprints.get(name)
             if not blueprint:
                 return None
             return self._extract_metadata_summary(blueprint)
@@ -156,11 +156,11 @@ class ADKAgentRegistry:
         Validates the configuration properties and instance health of an agent.
         """
         with self._lock:
-            blueprint = self._blueprints.get(name)
+            blueprint: dict[str, Any] | None = self._blueprints.get(name)
             if not blueprint:
                 return {"status": "UNKNOWN", "error": "Agent registry allocation target missing."}
 
-            errors = []
+            errors: list[str] = []
             
             # 1. Structural evaluation check
             if blueprint["is_singleton"]:
@@ -191,7 +191,7 @@ class ADKAgentRegistry:
         with self._lock:
             if agent_name in self._workers:
                 self._workers[agent_name].add(worker_id)
-                logger.debug(f"Worker tracking hook '{worker_id}' attached to operational stack '{agent_name}'.")
+                logger.debug(msg=f"Worker tracking hook '{worker_id}' attached to operational stack '{agent_name}'.")
                 return True
             return False
 
@@ -200,7 +200,7 @@ class ADKAgentRegistry:
         with self._lock:
             if agent_name in self._workers:
                 self._workers[agent_name].discard(worker_id)
-                logger.debug(f"Worker tracking hook '{worker_id}' released from system cluster allocation stack.")
+                logger.debug(msg=f"Worker tracking hook '{worker_id}' released from system cluster allocation stack.")
 
     def discover_active_workers(self, agent_name: str) -> list[str]:
         """Discovers active agent resource footprints or runtime task vectors assigned to a given component."""

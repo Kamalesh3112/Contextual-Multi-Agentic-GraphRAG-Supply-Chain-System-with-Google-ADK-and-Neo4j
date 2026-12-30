@@ -49,7 +49,7 @@ from observability.langfuse_tracer import LangfuseTracer
 from rag.context_engineering_pipeline import ContextEngineeringPipeline
 from rag.semantic_context_store import SemanticContextStore
 
-logger = logging.getLogger("GraphRAG.App.Main")
+logger: logging.Logger = logging.getLogger(name="GraphRAG.App.Main")
 LOG_SEPARATOR = "========================================================="
 
 
@@ -81,25 +81,25 @@ class PlatformLifecycleManager:
 
     async def bootstrap_runtime(self) -> None:
         """Executes the complete 12-step asymmetrical structural initialization sequence."""
-        self._loop = asyncio.get_running_loop()
+        self._loop= asyncio.get_running_loop()
         self._register_signal_handlers()
 
-        logger.info(LOG_SEPARATOR)                
-        logger.info("   Starting Multi-Agent GraphRAG Platform Core Engine   ")
-        logger.info(LOG_SEPARATOR)
+        logger.info(msg=LOG_SEPARATOR)                
+        logger.info(msg="   Starting Multi-Agent GraphRAG Platform Core Engine   ")
+        logger.info(msg=LOG_SEPARATOR)
 
         try:
-            logger.info("[STARTUP] Step 1: Evaluating Pydantic configuration schemas...")
+            logger.info(msg="[STARTUP] Step 1: Evaluating Pydantic configuration schemas...")
             
-            logger.info("[STARTUP] Step 2: Calibrating granular logging layers...")
+            logger.info(msg="[STARTUP] Step 2: Calibrating granular logging layers...")
             app_state.prepare_startup_resources()
 
-            logger.info("[STARTUP] Step 3: Mounting Langfuse analytical observability plane...")
-            tracer = LangfuseTracer(settings)
+            logger.info(msg="[STARTUP] Step 3: Mounting Langfuse analytical observability plane...")
+            tracer = LangfuseTracer(app_settings=settings)
             app_state.inject_dependency("tracer", tracer)
 
-            logger.info("[STARTUP] Step 4: Bootstrapping binary connection drivers to Neo4j database...")
-            logger.info("[STARTUP] Step 5: Instantiating pyMilvus vectorized cluster connections...")
+            logger.info(msg="[STARTUP] Step 4: Bootstrapping binary connection drivers to Neo4j database...")
+            logger.info(msg="[STARTUP] Step 5: Instantiating pyMilvus vectorized cluster connections...")
             vector_store = SemanticContextStore(
                 vector_db=settings.VECTOR_DB,
                 host=settings.MILVUS_HOST,
@@ -108,46 +108,46 @@ class PlatformLifecycleManager:
                 password=settings.MILVUS_PASSWORD
             )
             vector_store.connect()
-            app_state.inject_dependency("vector_store", vector_store)
+            app_state.inject_dependency(name="vector_store", service=vector_store)
 
             logger.info("[STARTUP] Step 6: Initializing low-level network bridges to Neo4j AMS APIs...")
-            nams_client = NAMSClient(settings)
+            nams_client = NAMSClient(app_settings=settings)
             await nams_client.initialize_client()
-            app_state.inject_dependency("nams_client", nams_client)
+            app_state.inject_dependency("nams_client", service=nams_client)
             
             memory_manager = NAMSMemoryManager(settings, nams_client)
-            app_state.inject_dependency("memory_manager", memory_manager)
+            app_state.inject_dependency(name="memory_manager", service=memory_manager)
 
-            logger.info("[STARTUP] Step 7: Initializing FastMCP standard server transport protocols...")
-            logger.info(f"Exposing server capabilities under profile: {settings.MCP_SERVER_NAME}")
+            logger.info(msg="[STARTUP] Step 7: Initializing FastMCP standard server transport protocols...")
+            logger.info(msg=f"Exposing server capabilities under profile: {settings.MCP_SERVER_NAME}")
 
-            logger.info("[STARTUP] Step 8: Intersecting Google ADK Agent worker schema runtime boundaries...")
-            logger.info("ADK Agent capability routing tables compiled.")
+            logger.info(msg="[STARTUP] Step 8: Intersecting Google ADK Agent worker schema runtime boundaries...")
+            logger.info(msg="ADK Agent capability routing tables compiled.")
 
-            logger.info("[STARTUP] Step 9: Aligning Context Engineering and GraphRAG knowledge pipelines...")
-            graph_rag_pipeline = ContextEngineeringPipeline(settings)
-            app_state.inject_dependency("pipeline", graph_rag_pipeline)
+            logger.info(msg="[STARTUP] Step 9: Aligning Context Engineering and GraphRAG knowledge pipelines...")
+            graph_rag_pipeline = ContextEngineeringPipeline(app_settings=settings)
+            app_state.inject_dependency(name="pipeline", service=graph_rag_pipeline)
 
-            logger.info("[STARTUP] Step 10: Loading multi-agent supervisor orchestrator matrices...")
-            logger.info("Multi-agent orchestration decision routing loops active.")
+            logger.info(msg="[STARTUP] Step 10: Loading multi-agent supervisor orchestrator matrices...")
+            logger.info(msg="Multi-agent orchestration decision routing loops active.")
 
-            logger.info("[STARTUP] Step 11: Binding platform runtime interfaces to socket transport lanes...")
-            logger.info(f"API Server listening over protocol transport: [{settings.MCP_TRANSPORT.upper()}]")
+            logger.info(msg="[STARTUP] Step 11: Binding platform runtime interfaces to socket transport lanes...")
+            logger.info(msg=f"API Server listening over protocol transport: [{settings.MCP_TRANSPORT.upper()}]")
             if settings.MCP_TRANSPORT.lower() == "sse":
-                logger.info(f"Target cluster binding endpoint: http://{settings.MCP_HOST}:{settings.MCP_PORT}")
+                logger.info(msg=f"Target cluster binding endpoint: http://{settings.MCP_HOST}:{settings.MCP_PORT}")
 
-            logger.info("[STARTUP] Step 12: Multi-Agent GraphRAG platform online and serving requests.")
-            logger.info(LOG_SEPARATOR)
+            logger.info(msg="[STARTUP] Step 12: Multi-Agent GraphRAG platform online and serving requests.")
+            logger.info(msg=LOG_SEPARATOR)
             
             while not self.shutdown_triggered:
-                await asyncio.sleep(1.0)
+                await asyncio.sleep(delay=1.0)
 
         except asyncio.CancelledError:
-            logger.critical("FATAL: Application bootstrap was cancelled during startup.")
+            logger.critical(msg="FATAL: Application bootstrap was cancelled during startup.")
             await self.shutdown_lifecycle()
             raise
         except (OSError, RuntimeError, ValueError) as startup_err:
-            logger.critical(f"FATAL: Application bootstrap failed during sequence execution: {startup_err}")
+            logger.critical(msg=f"FATAL: Application bootstrap failed during sequence execution: {startup_err}")
             await self.shutdown_lifecycle()
             raise
 
@@ -161,7 +161,7 @@ class PlatformLifecycleManager:
             try:
                 loop.add_signal_handler(
                     sig,
-                    lambda s=sig: asyncio.create_task(self._handle_shutdown_signal(s))
+                    callback=lambda s=sig: asyncio.create_task(coro=self._handle_shutdown_signal(sig=s))
                 )
             except NotImplementedError:
                 pass
@@ -170,20 +170,20 @@ class PlatformLifecycleManager:
         """Gracefully intercepts operating system shutdown signals."""
         if self.shutdown_triggered:
             return
-        logger.warning(f"Shutdown intercept received via token: [{sig.name}]. Terminating workloads safely...")
+        logger.warning(msg=f"Shutdown intercept received via token: [{sig.name}]. Terminating workloads safely...")
         self.shutdown_triggered = True
         await self.shutdown_lifecycle()
 
     async def shutdown_lifecycle(self) -> None:
         """Tears down all active system processes and flushes pooling clients."""
-        logger.info(LOG_SEPARATOR)
-        logger.info("   Executing Platform Lifecycle Clean Teardown Sequence   ")
-        logger.info(LOG_SEPARATOR)
+        logger.info(msg=LOG_SEPARATOR)
+        logger.info(msg="   Executing Platform Lifecycle Clean Teardown Sequence   ")
+        logger.info(msg=LOG_SEPARATOR)
         
         if "nams_client" in app_state.services:
             try:
-                logger.info("[SHUTDOWN] Flushing Neo4j driver pools and httpx transport sessions...")
-                nams_client = cast(NAMSClient, app_state.get_service("nams_client"))
+                logger.info(msg="[SHUTDOWN] Flushing Neo4j driver pools and httpx transport sessions...")
+                nams_client:NAMSClient = cast(typ=NAMSClient, val=app_state.get_service(name="nams_client"))
                 await nams_client.close_connections()
             except Exception:
                 logger.exception(msg="Error terminating graph connection driver pools")
@@ -191,26 +191,26 @@ class PlatformLifecycleManager:
         if "tracer" in app_state.services:
             try:
                 logger.info(msg="[SHUTDOWN] Flushing outstanding Langfuse telemetry event tracks...")
-                tracer = cast(LangfuseTracer, app_state.get_service("tracer"))
+                tracer:LangfuseTracer = cast(LangfuseTracer, app_state.get_service("tracer"))
                 tracer.flush_tracer()
             except Exception:
                 logger.exception(msg="Error executing telemetry pipeline buffer flush")
 
         if "vector_store" in app_state.services:
-            logger.info("[SHUTDOWN] Closing active pyMilvus client cluster linkages...")
+            logger.info(msg="[SHUTDOWN] Closing active pyMilvus client cluster linkages...")
             # connections.disconnect("default")
 
-        logger.info("[SHUTDOWN] Platform teardown complete. Runtime system halted safely.")
-        logger.info(LOG_SEPARATOR)
+        logger.info(msg="[SHUTDOWN] Platform teardown complete. Runtime system halted safely.")
+        logger.info(msg=LOG_SEPARATOR)
 
 
 def run_application_bootstrap() -> None:
     """Root platform synchronous executable entry module."""
     manager = PlatformLifecycleManager()
     try:
-        asyncio.run(manager.bootstrap_runtime())
+        asyncio.run(main=manager.bootstrap_runtime())
     except KeyboardInterrupt:
-        logger.info("Keyboard interrupt intercepted at root container boundary. Exiting.")
+        logger.info(msg="Keyboard interrupt intercepted at root container boundary. Exiting.")
 
 
 if __name__ == "__main__":

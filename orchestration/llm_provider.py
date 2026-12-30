@@ -20,7 +20,7 @@ from typing import Any
 import requests
 from google.adk.agents import Agent
 
-logger = logging.getLogger("ADK.Orchestration.LLMProvider")
+logger: logging.Logger = logging.getLogger(name="ADK.Orchestration.LLMProvider")
 
 
 class OpenRouterClient:
@@ -30,7 +30,7 @@ class OpenRouterClient:
     """
     from google.adk.agents import Agent
     def __init__(self):
-        self.api_key = os.getenv("OPENROUTER_API_KEY")
+        self.api_key = os.getenv(key="OPENROUTER_API_KEY")
         self.base_url = "https://openrouter.ai"
         self.primary_model = os.getenv("LLM_MODEL", "nvidia/nemotron-3-ultra-550b-a55b:free")
         self.fallback_model = os.getenv("FALLBACK_MODEL", "qwen/qwen3-7-plus")
