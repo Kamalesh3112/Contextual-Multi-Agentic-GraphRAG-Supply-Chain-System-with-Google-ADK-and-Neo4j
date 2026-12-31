@@ -45,7 +45,7 @@ class RootAgent:
             instruction="Coordinate user requests through the multi-agent orchestration router.",
         )
 
-    def execute(self, user_input: str, session_id: str, media_files: list | None) -> dict[str, Any]:
+    async def execute(self, user_input: str, session_id: str, media_files: list | None) -> dict[str, Any]:
         """
         Primary system ingress interface. delegates incoming context tokens 
         directly through the centralized dynamic task routing DAG manager engine.
@@ -53,7 +53,7 @@ class RootAgent:
         logger.info(msg=f"[{self.AGENT_NAME}] Ingress interception completed. Processing transaction framework for session: {session_id}")
         
         try:
-            router_output: dict[str, Any] = orchestration_router.route_and_execute(
+            router_output: dict[str, Any] = await orchestration_router.route_and_execute(
                 user_query=user_input,
                 session_id=session_id,
                 media_assets=media_files
@@ -64,7 +64,7 @@ class RootAgent:
             
             # Post-Execution: Update persistent trace context via MemoryAgent if completion reports success
             if router_output.get("status") == "COMPLETED":
-                memory_agent: LlmAgent | None = global_registry.get_or_create_instance("MemoryAgent")
+                memory_agent: LlmAgent | None = global_registry.get_or_create_instance(name="MemoryAgent")
                 if memory_agent:
                     update_memory: Any | None = getattr(memory_agent, "update_memory", None)
                     if callable(update_memory):

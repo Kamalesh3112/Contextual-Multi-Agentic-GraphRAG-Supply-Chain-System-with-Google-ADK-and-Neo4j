@@ -43,22 +43,22 @@ class OpenRouterClient:
         Executes text generation request with built-in primary-to-fallback routing logic.
         """
         try:
-            logger.info(f"Dispatching inference task to primary model backend: {self.primary_model}")
+            logger.info(msg=f"Dispatching inference task to primary model backend: {self.primary_model}")
             return self._call_api(self.primary_model, prompt, system_instruction, files)
         except (requests.RequestException, KeyError) as e:
-            logger.warning(f"Primary model '{self.primary_model}' failed due to error: {e}. Executing fallback sequence...")
+            logger.warning(msg=f"Primary model '{self.primary_model}' failed due to error: {e}. Executing fallback sequence...")
             try:
-                logger.info(f"Dispatching inference task to fallback model backend: {self.fallback_model}")
+                logger.info(msg=f"Dispatching inference task to fallback model backend: {self.fallback_model}")
                 return self._call_api(self.fallback_model, prompt, system_instruction, files)
             except (requests.RequestException, KeyError) as critical_error:
-                logger.critical(f"Both primary and fallback models failed. Execution terminated: {critical_error}")
+                logger.critical(msg=f"Both primary and fallback models failed. Execution terminated: {critical_error}")
                 raise RuntimeError("All configured inference endpoint configurations are completely exhausted.") from critical_error
 
     def _call_api(self, model_target: str, prompt: str, system_instruction: str, files: list[Any] | None = None) -> str:
         """
         Constructs standard HTTP OpenRouter payloads. Handles file descriptors if present.
         """
-        headers = {
+        headers: dict[str, str] = {
             "Authorization": f"Bearer {self.api_key}",
             "HTTP-Referer": "https://github.com",
             "X-Title": "Google ADK Platform Integration",
@@ -73,7 +73,7 @@ class OpenRouterClient:
 
         response = requests.post(self.base_url, headers=headers, json=data, timeout=45)
         response.raise_for_status()
-        return self._extract_response_text(response.json())
+        return self._extract_response_text(result_json=response.json())
 
     def _build_messages(
         self, prompt: str, system_instruction: str, files: list[Any] | None
@@ -100,12 +100,12 @@ class OpenRouterClient:
         mime_type = getattr(file_asset, "mime_type", "image/jpeg")
 
         if hasattr(file_asset, "base64_data"):
-            base64_str = file_asset.base64_data
+            base64_str: Any = file_asset.base64_data
         elif hasattr(file_asset, "read"):
             try:
-                base64_str = base64.b64encode(file_asset.read()).decode("utf-8")
+                base64_str: str = base64.b64encode(file_asset.read()).decode(encoding="utf-8")
             except Exception:
-                logger.exception(f"Failed parsing raw binary stream metadata buffer: {file_asset}")
+                logger.exception(msg=f"Failed parsing raw binary stream metadata buffer: {file_asset}")
 
         if not base64_str:
             return None
@@ -120,7 +120,7 @@ class OpenRouterClient:
         if not choices:
             raise KeyError("Malformed payload returned from inference server endpoint mapping layer.")
 
-        first = choices[0]
+        first: Any = choices[0]
         if isinstance(first, dict) and "message" in first and "content" in first["message"]:
             return first["message"]["content"]
         if isinstance(first, dict) and "text" in first:
@@ -135,7 +135,7 @@ class OpenRouterADKAdapter(Agent):
     """
     def __init__(self, name: str, instruction: str, runner: OpenRouterClient):
         super().__init__(name=name, model="openrouter-custom-pipeline", instruction=instruction)
-        self.runner = runner
+        self.runner: OpenRouterClient = runner
 
     def run_openrouter(self, user_prompt: str, files: list[Any] | None = None, **kwargs: Any) -> Any:
         """
@@ -144,11 +144,11 @@ class OpenRouterADKAdapter(Agent):
         """
         class ADKResponseMock:
             def __init__(self, output_text: str):
-                self.text = output_text
+                self.text: str = output_text
 
-        system_instruction = self.instruction if isinstance(self.instruction, str) else ""
-        raw_text = self.runner.run_inference(user_prompt, system_instruction, files)
-        return ADKResponseMock(raw_text)
+        system_instruction: str = self.instruction if isinstance(self.instruction, str) else ""
+        raw_text: str = self.runner.run_inference(user_prompt, system_instruction, files)
+        return ADKResponseMock(output_text=raw_text)
 
 
 class ADKModelFactory:
@@ -161,14 +161,14 @@ class ADKModelFactory:
         """
         Guarantees that the returned object is safely typed as a google.adk.agents.Agent.
         """
-        provider = os.getenv("LLM_PROVIDER", "google").lower()
+        provider: str = os.getenv(key="LLM_PROVIDER", default="google").lower()
         
         if provider == "openrouter":
-            logger.info(f"Wrapping custom OpenRouter adapter around target node: '{agent_name}'")
+            logger.info(msg=f"Wrapping custom OpenRouter adapter around target node: '{agent_name}'")
             client = OpenRouterClient()
             #type assertion checks
             return OpenRouterADKAdapter(name=agent_name, instruction=instruction, runner=client)
             
         else:
-            logger.info(f"Instantiating standard native Google ADK Client for: '{agent_name}'")
+            logger.info(msg=f"Instantiating standard native Google ADK Client for: '{agent_name}'")
             return Agent(name=agent_name, model="gemini-2.5-flash", instruction=instruction)
