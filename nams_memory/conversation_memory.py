@@ -33,21 +33,21 @@ Responsibilities:
 
 import json
 import logging
-from typing import Any, Optional
+from typing import Any
 
 import redis
 
 from .nams_client import NAMSClient
 
-logger: logging.Logger = logging.getLogger("GraphRAG.NAMSMemory.ConversationMemory")
+logger: logging.Logger = logging.getLogger(name="GraphRAG.NAMSMemory.ConversationMemory")
 
 
 class ConversationMemoryStore:
     def __init__(self, app_settings: Any, nams_client: NAMSClient):
         """Initializes the hybrid conversational store binding Redis pools and Neo4j drivers."""
-        self.settings = app_settings
-        self.nams_client = nams_client
-        self.redis_client: Optional[redis.Redis] = None
+        self.settings: Any = app_settings
+        self.nams_client: NAMSClient = nams_client
+        self.redis_client: redis.Redis | None = None
         self._init_redis()
 
     def _init_redis(self) -> None:
@@ -84,7 +84,7 @@ class ConversationMemoryStore:
         if self.redis_client:
             try:
                 redis_key = f"session:{session_id}:history"
-                self.redis_client.rpush(redis_key, json.dumps(payload))
+                self.redis_client.rpush(redis_key, json.dumps(obj=payload))
                 self.redis_client.expire(name=redis_key, time=86400)  # Standard 24-hour cache lifespan
             except Exception as cache_err:
                 logger.exception(msg=f"Failed to append to Redis short-term cache layer: {cache_err}")
@@ -119,14 +119,14 @@ class ConversationMemoryStore:
         try:
             # We call the underlying graph tools via our NAMS system client configuration
             await self.nams_client.execute_graph_mutation(
-                cypher_query, 
-                {"session_id": session_id, "user_query": user_query, "agent_response": agent_response}
+                cypher_query,
+                parameters={"session_id": session_id, "user_query": user_query, "agent_response": agent_response}
             )
-        except Exception:
+        except (RuntimeError, ConnectionError, TimeoutError):
             # Re-attempt ingestion using seed structural anchors
             await self.nams_client.execute_graph_mutation(
-                fallback_cypher, 
-                {"session_id": session_id, "user_query": user_query, "agent_response": agent_response}
+                fallback_cypher,
+                parameters={"session_id": session_id, "user_query": user_query, "agent_response": agent_response}
             )
 
     async def retrieve_history(self, session_id: str, window_limit: int = 10) -> list[dict[str, Any]]:
@@ -137,7 +137,7 @@ class ConversationMemoryStore:
                 redis_key = f"session:{session_id}:history"
                 cached_turns = self.redis_client.lrange(redis_key, -window_limit, -1)
                 if cached_turns:
-                    return [json.loads(turn) for turn in cached_turns]
+                    return [json.loads(s=turn) for turn in cached_turns]
             except Exception as e:
                 logger.exception(msg=f"Short-term lookups failed; querying permanent Neo4j clusters: {e}")
 
@@ -149,9 +149,9 @@ class ConversationMemoryStore:
         LIMIT $limit
         """
         try:
-            records = await self.nams_client.execute_graph_query(
+            records: list[dict[str, Any]] = await self.nams_client.execute_graph_query(
                 cypher_query, 
-                {"session_id": session_id, "limit": window_limit}
+                parameters={"session_id": session_id, "limit": window_limit}
             )
             # Reversing the desc timeline sequence back into proper chat dialogue chronology
             return [{"user": r["user"], "agent": r["agent"]} for r in reversed(records)]
@@ -193,13 +193,13 @@ class ConversationMemoryStore:
             logger.exception(msg=f"Failed to generate automated session summary layers: {e}")
         return "Session summary generation unavailable."
 
-    async def compress_historical_context(self, session_id: str) -> None:
+    def compress_historical_context(self, session_id: str) -> None:
         """Evicts older interaction turns from high-speed cache once memory boundaries are crossed."""
         if not self.redis_client:
             return
         try:
             redis_key = f"session:{session_id}:history"
-            current_len = self.redis_client.llen(redis_key)
+            current_len: int = self.redis_client.llen(name=redis_key)
             if current_len > 30:
                 # Retain only the 10 most recent interactions to keep the context window small
                 self.redis_client.ltrim(redis_key, -10, -1)
@@ -217,5 +217,5 @@ class ConversationMemoryStore:
         OPTIONAL MATCH (s)-[r:HAS_TURN]->(t:InteractionTurn)
         DETACH DELETE t, s
         """
-        await self.nams_client.execute_graph_mutation(cypher_query, {"session_id": session_id})
+        await self.nams_client.execute_graph_mutation(cypher_query, parameters={"session_id": session_id})
         logger.info(msg=f"Session state arrays for context space '{session_id}' cleared successfully.")

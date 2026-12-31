@@ -136,7 +136,7 @@ class SemanticContextStore:
             logger.exception(msg=f"Failed to cleanly initialize target schema configurations: {e!s}")
             raise
 
-    async def query_vector_space(
+    def query_vector_space(
         self, 
         embedding: list[float], 
         limit: int = 15, 
@@ -204,7 +204,7 @@ class SemanticContextStore:
             logger.info(msg=f"Successfully committed row batch array size ({len(ids)}) to {collection_name}.")
         except Exception as e:
             logger.exception(msg=f"High throughput serialization batch failure: {e!s}")
-            raise e
+            raise
 
     def batch_retrieval(self, collection_name: str, ids: list[str]) -> list[dict[str, Any]]:
         """Queries precise context arrays utilizing explicit identifier tracking keys."""

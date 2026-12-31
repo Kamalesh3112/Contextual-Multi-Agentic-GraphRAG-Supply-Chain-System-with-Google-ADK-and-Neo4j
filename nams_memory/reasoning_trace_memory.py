@@ -36,14 +36,14 @@ from typing import Any
 
 from .nams_client import NAMSClient
 
-logger = logging.getLogger("GraphRAG.NAMSMemory.ReasoningTraceMemory")
+logger: logging.Logger = logging.getLogger(name="GraphRAG.NAMSMemory.ReasoningTraceMemory")
 
 
 class ReasoningTraceMemory:
     def __init__(self, app_settings: Any, nams_client: NAMSClient):
         """Initializes the agent state tracking store linked to core Neo4j operations."""
-        self.settings = app_settings
-        self.nams_client = nams_client
+        self.settings: Any = app_settings
+        self.nams_client: NAMSClient = nams_client
 
     async def store_reasoning_chain(
         self, 
@@ -73,9 +73,9 @@ class ReasoningTraceMemory:
         }
         try:
             await self.nams_client.execute_graph_mutation(cypher_mutation, params)
-            logger.info(f"Recorded step {step_index} reasoning block for agent '{agent_id}'.")
+            logger.info(msg=f"Recorded step {step_index} reasoning block for agent '{agent_id}'.")
         except Exception as e:
-            logger.exception(f"Failed to append reasoning chain chunk onto graph network structures: {e}")
+            logger.exception(msg=f"Failed to append reasoning chain chunk onto graph network structures: {e}")
 
     async def store_execution_trace(
         self, 
@@ -99,14 +99,14 @@ class ReasoningTraceMemory:
         MERGE (t)-[:PRODUCED_TRACE]->(ex)
         """
         
-        params = {
+        params: dict[str, str] = {
             "session_id": session_id,
             "task_id": task_id,
             "action": action_taken,
-            "output": json.dumps(result_payload)
+            "output": json.dumps(obj=result_payload)
         }
         try:
-            await self.nams_client.execute_graph_mutation(cypher_mutation, params)
+            await self.nams_client.execute_graph_mutation(cypher_mutation, parameters=params)
         except Exception as e:
             logger.exception(msg=f"Could not persist operational execution trace metric fields: {e}")
 
@@ -133,8 +133,8 @@ class ReasoningTraceMemory:
             "strategy": strategy_steps
         }
         try:
-            await self.nams_client.execute_graph_mutation(cypher_mutation, params)
-            logger.info(f"Committed new strategic planning boundary for target context session: {session_id}")
+            await self.nams_client.execute_graph_mutation(cypher_mutation, parameters=params)
+            logger.info(msg=f"Committed new strategic planning boundary for target context session: {session_id}")
         except Exception as e:
             logger.exception(msg=f"Planning record storage rejected by graph server layer: {e}")
 
@@ -155,13 +155,13 @@ class ReasoningTraceMemory:
         MERGE (s)-[:CONSUMED_RETRIEVAL]->(rh)
         """
         
-        params = {
+        params: dict[str, str | list[str]] = {
             "session_id": session_id,
             "query": query_used,
             "sources": source_identifiers
         }
         try:
-            await self.nams_client.execute_graph_mutation(cypher_mutation, params)
+            await self.nams_client.execute_graph_mutation(cypher_mutation, parameters=params)
         except Exception as e:
             logger.exception(msg=f"Failed to cache underlying source retrieval logs: {e}")
 
@@ -189,7 +189,7 @@ class ReasoningTraceMemory:
         LIMIT $limit
         """
         try:
-            records = await self.nams_client.execute_graph_query(cypher_query, {"session_id": session_id, "limit": limit})
+            records: list[dict[str, Any]] = await self.nams_client.execute_graph_query(cypher_query, {"session_id": session_id, "limit": limit})
             return [
                 {"type": "ReasoningChain", "agent": r["agent"], "text": f"Step {r['idx']}: {r['thought_step']}"} 
                 for r in reversed(records)
@@ -208,7 +208,7 @@ class ReasoningTraceMemory:
         RETURN p, tc, ex
         """
         try:
-            records = await self.nams_client.execute_graph_query(cypher_query, {"session_id": session_id})
+            records: list[dict[str, Any]] = await self.nams_client.execute_graph_query(cypher_query, {"session_id": session_id})
             return {
                 "session_id": session_id,
                 "raw_timeline_records": records,
@@ -216,7 +216,7 @@ class ReasoningTraceMemory:
             }
         except Exception as err:
             logger.exception(msg=f"Failed to generate structured system replay audit trail: {err}")
-            return {"session_id": session_id, "error": str(err)}
+            return {"session_id": session_id, "error": str(object=err)}
 
     async def clear_session_traces(self, session_id: str) -> None:
         """Purges transactional history items when task windows close."""
@@ -230,7 +230,7 @@ class ReasoningTraceMemory:
         DETACH DELETE p, tc, ex, rh, ir
         """
         try:
-            await self.nams_client.execute_graph_mutation(cypher_mutation, {"session_id": session_id})
-            logger.info(f"State tracking parameters for session '{session_id}' safely purged.")
+            await self.nams_client.execute_graph_mutation(cypher_mutation, parameters={"session_id": session_id})
+            logger.info(msg=f"State tracking parameters for session '{session_id}' safely purged.")
         except Exception as e:
             logger.exception(msg=f"Failed to run structural wipe operations over tracing layers: {e}")
