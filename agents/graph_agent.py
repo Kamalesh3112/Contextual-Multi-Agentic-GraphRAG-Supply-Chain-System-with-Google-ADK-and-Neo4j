@@ -44,6 +44,5 @@ graph_agent = GraphAgent()
 global_registry.register_agent(
     GraphAgent.AGENT_NAME,
     capabilities={"graph_retrieval", "subgraph_extraction"},
-    is_active=True,
     factory_or_instance=graph_agent._adk_agent
 )
