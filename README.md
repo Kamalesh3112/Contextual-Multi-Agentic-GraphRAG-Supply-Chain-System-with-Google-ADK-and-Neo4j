@@ -81,8 +81,9 @@ Neo4j          Milvus
 | LLM Inference Serving Engine | OpenRouter (Nvidia Nemotron, Qwen) or Llama.cpp |
 | Knowledge Graph | Neo4j |
 | Vector Database | Milvus |
+| Key-Value Database | Redis |
 | Memory | Neo4j Agent Memory Service (NAMS) |
-| Protocol | MCP (Model Context Protocol) |
+| Protocol | MCP (Model Context Protocol), Agent-to-Agent (A2A) Protocol |
 | Observability | Langfuse |
 | Backend | FastAPI |
 | Language | Python 3.12+ |
