@@ -78,7 +78,7 @@ Neo4j          Milvus
 | Category | Technologies |
 |----------|--------------|
 | Agents | Google ADK |
-| LLM | OpenRouter (Nvidia Nemotron, Qwen) |
+| LLM Inference Serving Engine | OpenRouter (Nvidia Nemotron, Qwen) or Llama.cpp |
 | Knowledge Graph | Neo4j |
 | Vector Database | Milvus |
 | Memory | Neo4j Agent Memory Service (NAMS) |
