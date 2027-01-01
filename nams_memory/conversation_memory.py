@@ -71,7 +71,7 @@ class ConversationMemoryStore:
             self.redis_client = redis.Redis(**redis_kwargs)
             # Test high-speed connection ping
             self.redis_client.ping()
-            logger.info("Redis cache pool successfully attached to short-term memory layer.")
+            logger.info(msg="Redis cache pool successfully attached to short-term memory layer.")
         except Exception as e:
             logger.exception(msg=f"Redis memory attachment failure. Operating in fallback graph-only mode: {e}")
             self.redis_client = None
@@ -135,7 +135,7 @@ class ConversationMemoryStore:
         if self.redis_client:
             try:
                 redis_key = f"session:{session_id}:history"
-                cached_turns = self.redis_client.lrange(redis_key, -window_limit, -1)
+                cached_turns: list[bytes | str] = self.redis_client.lrange(name=redis_key, start=-window_limit, end=-1)
                 if cached_turns:
                     return [json.loads(s=turn) for turn in cached_turns]
             except Exception as e:
@@ -163,14 +163,14 @@ class ConversationMemoryStore:
         """Processes historical records through OpenRouter LLM engines to create a summarized memory state."""
         import httpx
         
-        history_text = "\n".join([f"User: {turn['user']}\nAgent: {turn['agent']}" for turn in context_blocks])
-        system_prompt = "You are a multi-agent cognitive optimizer. Condense this dialogue history into a dense, summary structural snapshot."
+        history_text: str = "\n".join([f"User: {turn['user']}\nAgent: {turn['agent']}" for turn in context_blocks])
+        system_prompt: str = "You are a multi-agent cognitive optimizer. Condense this dialogue history into a dense, summary structural snapshot."
         
-        headers = {
+        headers: dict[str, str] = {
             "Authorization": f"Bearer {self.settings.OPENROUTER_API_KEY or 'anonymous'}",
             "Content-Type": "application/json"
         }
-        payload = {
+        payload: dict[str, Any] = {
             "model": self.settings.LLM_MODEL,
             "messages": [
                 {"role": "system", "content": system_prompt},
@@ -181,13 +181,13 @@ class ConversationMemoryStore:
 
         try:
             async with httpx.AsyncClient(timeout=20.0) as client:
-                res = await client.post(f"{self.settings.OPENROUTER_BASE_URL}/chat/completions", json=payload, headers=headers)
+                res: httpx.Response = await client.post(f"{self.settings.OPENROUTER_BASE_URL}/chat/completions", json=payload, headers=headers)
                 if res.status_code == 200:
-                    summary = res.json()["choices"][0]["message"]["content"]
+                    summary: Any = res.json()["choices"][0]["message"]["content"]
                     
                     # Persist conversational snapshot in Neo4j session node parameters
-                    update_query = "MATCH (s:Session {id: $session_id}) SET s.rolling_summary = $summary"
-                    await self.nams_client.execute_graph_mutation(update_query, {"session_id": session_id, "summary": summary})
+                    update_query: str = "MATCH (s:Session {id: $session_id}) SET s.rolling_summary = $summary"
+                    await self.nams_client.execute_graph_mutation(cypher=update_query, parameters={"session_id": session_id, "summary": summary})
                     return summary
         except Exception as e:
             logger.exception(msg=f"Failed to generate automated session summary layers: {e}")
@@ -198,11 +198,11 @@ class ConversationMemoryStore:
         if not self.redis_client:
             return
         try:
-            redis_key = f"session:{session_id}:history"
+            redis_key: str = f"session:{session_id}:history"
             current_len: int = self.redis_client.llen(name=redis_key)
             if current_len > 30:
                 # Retain only the 10 most recent interactions to keep the context window small
-                self.redis_client.ltrim(redis_key, -10, -1)
+                self.redis_client.ltrim(name=redis_key, start=-10, end=-1)
                 logger.info(msg=f"Compressed local Redis window buffer for session '{session_id}'.")
         except Exception as e:
             logger.exception(msg=f"Failed to execute cache pruning routine: {e}")

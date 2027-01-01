@@ -5,12 +5,12 @@ import logging
 
 from .registry import ADKAgentRegistry
 
-logger = logging.getLogger("google.adk.agents.init")
+logger: logging.Logger = logging.getLogger(name="google.adk.agents.init")
 
 try:
     from . import graph_agent, memory_agent, query_agent, risk_agent, root_agent
   
-    __all__ = [
+    __all__: list[str] = [
         "ADKAgentRegistry",
         "graph_agent",
         "memory_agent",
@@ -18,8 +18,8 @@ try:
         "risk_agent",
         "root_agent",
     ]
-    logger.info("Successfully initialized the ADK Multi-Agent GraphRAG Package.")
+    logger.info(msg="Successfully initialized the ADK Multi-Agent GraphRAG Package.")
 
 except ImportError:
-    logger.exception("Failed to bootstrap ADK package components")
+    logger.exception(msg="Failed to bootstrap ADK package components")
     raise

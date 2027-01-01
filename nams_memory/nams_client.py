@@ -91,7 +91,7 @@ class NAMSClient:
         """Executes an isolated, read-only Cypher query transaction against the graph cluster database."""
         await self.initialize_client()
         params: dict[str, Any] = parameters or {}
-        driver = self._driver
+        driver: AsyncDriver | None = self._driver
         if driver is None:
             raise RuntimeError("Neo4j driver was not initialized")
         
@@ -109,7 +109,7 @@ class NAMSClient:
         """Executes a database write transaction to modify, create, update, or clear graph data layers."""
         await self.initialize_client()
         params: dict[str, Any] = parameters or {}
-        driver= self._driver
+        driver: AsyncDriver | None = self._driver
         if driver is None:
             raise RuntimeError("Neo4j driver was not initialized")
         
@@ -117,7 +117,7 @@ class NAMSClient:
             async with driver.session() as session:
                 # Execute mutation atomically as a write transaction block
                 await session.execute_write(
-                    transaction_function=lambda tx: tx.run(cast(LiteralString, cypher), parameters_=params)
+                    transaction_function=lambda tx: tx.run(query=cast(LiteralString, val=cypher), parameters_=params)
                 )
         except Exception as mutation_err:
             logger.exception(msg=f"ACID Graph modification mutation transaction rejected by cluster: {mutation_err}")
@@ -139,7 +139,7 @@ class NAMSClient:
         }
         
         try:
-            response = await http_client.post(url, json=payload)
+            response: Response = await http_client.post(url, json=payload)
             if response.status_code in (200, 201):
                 return True
             logger.exception(msg=f"AMS memory storage request rejected by server ({response.status_code}): {response.text}")
@@ -162,7 +162,7 @@ class NAMSClient:
         }
         
         try:
-            response = await http_client.post(url, json=payload)
+            response: Response = await http_client.post(url, json=payload)
             if response.status_code == 200:
                 return response.json().get("memories", [])
             logger.exception(msg=f"AMS cloud vector search lookup error ({response.status_code}): {response.text}")
@@ -179,7 +179,7 @@ class NAMSClient:
         url = f"{self.ams_url}/v1/memory/update/{memory_id}"
         
         try:
-            response = await http_client.put(url, json={"updates": updated_fields})
+            response: Response = await http_client.put(url, json={"updates": updated_fields})
             return response.status_code == 200
         except Exception as update_err:
             logger.exception(msg=f"Failed to transmit transaction patch set adjustments to target memory item: {update_err}")

@@ -18,7 +18,7 @@ from typing import Any
 from agents.registry import global_registry
 from orchestration.llm_provider import OpenRouterADKAdapter
 
-logger = logging.getLogger("ADK.GraphAgent")
+logger: logging.Logger = logging.getLogger(name="ADK.GraphAgent")
 
 class GraphAgent:
     AGENT_NAME = "GraphAgent"
@@ -34,11 +34,16 @@ class GraphAgent:
         )
 
     def retrieve(self, entities: list[str]) -> dict[str, Any]:
-        logger.info(f"[{self.AGENT_NAME}] Running GraphRAG K-hop schema extraction.")
+        logger.info(msg=f"[{self.AGENT_NAME}] Running GraphRAG K-hop schema extraction.")
         return {
             "nodes": [{"id": ent, "type": "Microservice"} for ent in entities],
             "edges": [{"source": ent, "target": "DB_Cluster", "rel": "WRITES_TO"} for ent in entities]
         }
 
 graph_agent = GraphAgent()
-global_registry.register_agent(GraphAgent.AGENT_NAME, {"graph_retrieval", "subgraph_extraction"}, graph_agent._adk_agent, True)
+global_registry.register_agent(
+    GraphAgent.AGENT_NAME,
+    capabilities={"graph_retrieval", "subgraph_extraction"},
+    is_active=True,
+    factory_or_instance=graph_agent._adk_agent
+)
